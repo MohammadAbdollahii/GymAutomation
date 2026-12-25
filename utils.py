@@ -40,6 +40,50 @@ def month_length(jy, jm):
     return 30 if jy % 33 in (1, 5, 9, 13, 17, 22, 26, 30) else 29
 
 
+def _jalali_day_number(jy, jm, jd):
+    """Day count on the same scale to_jalali uses internally, computed from a Jalali date."""
+    doy = (jm - 1) * 31 + (jd - 1) if jm <= 6 else 186 + (jm - 7) * 30 + (jd - 1)
+    q33, rem = divmod(jy + 1595, 33)
+    q4, add = divmod(rem, 4)
+    within = doy if add == 0 else 365 * add + 1 + doy
+    return 12053 * q33 + 1461 * q4 + within
+
+
+def jalali_to_gregorian(jy, jm, jd):
+    """(1405, 9, 3) -> date(2026, 11, 24). The anchor is Nowruz 1404."""
+    anchor_g, anchor_j = date(2025, 3, 21), (1404, 1, 1)
+    delta = _jalali_day_number(jy, jm, jd) - _jalali_day_number(*anchor_j)
+    return date.fromordinal(anchor_g.toordinal() + delta)
+
+
+def format_jalali(d):
+    """date -> '1405/09/03' (Latin digits; wrap with fa() for display)."""
+    jy, jm, jd = to_jalali(d)
+    return f"{jy:04d}/{jm:02d}/{jd:02d}"
+
+
+_TO_LATIN = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def parse_jalali_date(text):
+    """Parse a user-typed Jalali date ('1405/9/3', Persian digits, '-' or '.' separators) to a date.
+
+    Raises ValueError with a Persian message when the text is not a real Jalali date."""
+    cleaned = str(text or "").strip().translate(_TO_LATIN)
+    for sep in ("-", "."):
+        cleaned = cleaned.replace(sep, "/")
+    parts = [p.strip() for p in cleaned.replace(" ", "").split("/") if p != ""]
+    if len(parts) != 3:
+        raise ValueError("تاریخ را کامل وارد کنید؛ مثلاً ۱۴۰۵/۰۹/۰۱")
+    try:
+        jy, jm, jd = (int(p) for p in parts)
+    except ValueError:
+        raise ValueError("تاریخ باید فقط عدد باشد؛ مثلاً ۱۴۰۵/۰۹/۰۱") from None
+    if not 1200 <= jy <= 1600 or not 1 <= jm <= 12 or not 1 <= jd <= month_length(jy, jm):
+        raise ValueError("تاریخ شمسی معتبر نیست")
+    return jalali_to_gregorian(jy, jm, jd)
+
+
 def shift_month(jy, jm, n):
     idx = jy * 12 + (jm - 1) + n
     return idx // 12, idx % 12 + 1

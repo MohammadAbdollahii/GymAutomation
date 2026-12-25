@@ -95,7 +95,7 @@ def _():
 
 
 window = state.get("w")
-pages = {name: window.stack.widget(i) for i, name in enumerate(("reception", "dashboard", "members", "plans", "accounting", "reports", "settings"))} if window else {}
+pages = {name: window.stack.widget(i) for i, name in enumerate(("reception", "dashboard", "members", "plans", "accounting", "traffic", "reports", "settings"))} if window else {}
 
 
 @step("plans page: add, edit, deactivate")
@@ -250,7 +250,7 @@ def _():
 @step("reports: every period, both tables, CSV writer, charts paint")
 def _():
     reports = pages["reports"]
-    window.go(5)
+    window.go(6)
     for i in range(reports.period.count()):
         reports.period.setCurrentIndex(i)
         for mode in (0, 1):
@@ -261,10 +261,42 @@ def _():
     check("ب" in target.read_text(encoding="utf-8-sig"), "csv content")
 
 
+@step("traffic report: custom Jalali range, invalid range, empty day and export rows")
+def _():
+    from datetime import date as _date
+    from utils import fa as _fa, format_jalali as _format_jalali
+
+    traffic = pages["traffic"]
+    window.go(5)
+    check(traffic.rows, "traffic report should show recent visits by default")
+    check(traffic.table.rowCount() == len(traffic.rows), "traffic table out of sync with rows")
+
+    traffic.start_edit.setText("1405/01/10"); traffic.end_edit.setText("1405/01/01"); traffic.refresh()
+    check("بعد از تاریخ پایان" in traffic.msg.text(), f"start-after-end not rejected: {traffic.msg.text()}")
+
+    traffic.start_edit.setText("1404/12/30"); traffic.end_edit.setText("1405/01/01"); traffic.refresh()
+    check("تاریخ شروع" in traffic.msg.text(), f"invalid Jalali date not rejected: {traffic.msg.text()}")
+
+    traffic.start_edit.setText("۱۴۰۵/۰۱/۰۱"); traffic.end_edit.setText("۱۴۰۵/۰۱/۰۱"); traffic.refresh()
+    check(traffic.table.rowCount() == 0 and traffic.rows == [], "past empty day should have no rows")
+    check(traffic.msg.text() == "", "empty day should not be an error")
+
+    today_text = _fa(_format_jalali(_date.today()))
+    traffic.start_edit.setText(today_text); traffic.end_edit.setText(today_text); traffic.refresh()
+    check(traffic.rows and traffic.table.rowCount() == len(traffic.rows), "today's visits missing")
+
+    captured = {}
+    traffic.save_csv = lambda default_name, header, rows: captured.update(header=header, rows=rows)
+    traffic.export_report()
+    check(captured.get("header") == ["تاریخ", "ساعت", "نام", "شماره کارت", "نوع تردد"], "traffic export header")
+    check(len(captured.get("rows", [])) == len(traffic.rows), "traffic export row count")
+    traffic.grab()
+
+
 @step("settings: save values, change both section passwords, dialogs build, logo set/reset")
 def _():
     settings = pages["settings"]
-    window.go(6)
+    window.go(7)
     settings.club_name.setText("باشگاه تست " * 6); settings.save_club()
     settings.seconds.setValue(7); settings.save_seconds()
     settings.guest_price.setValue(120_000); settings.save_guest()

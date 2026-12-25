@@ -150,6 +150,14 @@ QLabel#iconBadge { background:#2B2300; border:1px solid #665200; border-radius:2
 QLabel#pathLabel { color:#9A9AA3; font-size:11px; }
 QLabel#bigTitle { font-size:27px; font-weight:700; }
 QLabel#kpiValue { font-size:23px; font-weight:700; }
+QTabWidget#settingsTabs::pane { background:transparent; border:1px solid #34343C; border-radius:14px; }
+QTabBar#settingsTabs { background:transparent; }
+QTabBar#settingsTabs::tab { background:#17171B; color:#A1A1AA; border:1px solid #34343C;
+    border-bottom:none; border-top-left-radius:10px; border-top-right-radius:10px;
+    padding:9px 18px; margin-left:4px; font-weight:600; }
+QTabBar#settingsTabs::tab:selected { background:#3D3200; color:#FFD84D; border-color:#6B5310; }
+QTabBar#settingsTabs::tab:hover:!selected { background:#26262D; color:#F5F5F0; }
+QTabBar#settingsTabs::tab:focus { outline:none; }
 QWidget#jalaliCalendar { background:#1B1B20; border:1px solid #4A4A55; border-radius:14px; }
 QLabel#jalaliMonthTitle { font-size:15px; font-weight:700; }
 QLabel#jalaliWeekday { color:#A1A1AA; font-size:11px; font-weight:700; }

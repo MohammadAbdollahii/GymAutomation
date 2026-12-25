@@ -150,6 +150,7 @@ class SettingsPage(QWidget):
         root.addWidget(QLabel("تنظیمات", objectName="pageTitle"))
 
         tabs = QTabWidget(objectName="settingsTabs")
+        tabs.tabBar().setObjectName("settingsTabs")
         tabs.addTab(self._tab_page(self.build_club(), self.build_logo()),
                     qta.icon("mdi6.dumbbell", color="#C9C9D1"), "باشگاه")
         tabs.addTab(self._tab_page(self.build_reception(), self.build_guest()),

@@ -4,9 +4,11 @@ from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSpinBox,
+    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSpinBox, QTabWidget,
     QVBoxLayout, QWidget,
 )
+
+import qtawesome as qta
 
 import backup
 import branding
@@ -142,40 +144,39 @@ class SettingsPage(QWidget):
         super().__init__()
         self._pw_fails = 0
         self._rk_fails = 0
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        inner = QWidget()
-        root = QVBoxLayout(inner)
+        root = QVBoxLayout(self)
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
         root.addWidget(QLabel("تنظیمات", objectName="pageTitle"))
 
-        cols = QHBoxLayout()
-        cols.setSpacing(14)
-        right, left = QVBoxLayout(), QVBoxLayout()
-        right.setSpacing(14)
-        left.setSpacing(14)
-        right.addWidget(self.build_backup())
-        right.addWidget(self.build_section_passwords())
-        right.addWidget(self.build_recovery())
-        right.addWidget(self.build_data())
-        right.addWidget(self.build_reset())
-        right.addStretch()
-        left.addWidget(self.build_club())
-        left.addWidget(self.build_logo())
-        left.addWidget(self.build_reception())
-        left.addWidget(self.build_guest())
-        left.addWidget(self.build_password())
-        left.addStretch()
-        cols.addLayout(right, 1)
-        cols.addLayout(left, 1)
-        root.addLayout(cols)
-        scroll.setWidget(inner)
-        outer.addWidget(scroll)
+        tabs = QTabWidget(objectName="settingsTabs")
+        tabs.addTab(self._tab_page(self.build_club(), self.build_logo()),
+                    qta.icon("mdi6.dumbbell", color="#C9C9D1"), "باشگاه")
+        tabs.addTab(self._tab_page(self.build_reception(), self.build_guest()),
+                    qta.icon("mdi6.door-open", color="#C9C9D1"), "پذیرش و مهمان")
+        tabs.addTab(self._tab_page(self.build_section_passwords(), self.build_password(),
+                                   self.build_recovery()),
+                    qta.icon("mdi6.lock-outline", color="#C9C9D1"), "امنیت")
+        tabs.addTab(self._tab_page(self.build_backup(), self.build_data(), self.build_reset()),
+                    qta.icon("mdi6.database-outline", color="#C9C9D1"), "پشتیبان و داده‌ها")
+        root.addWidget(tabs, 1)
         self.refresh()
+
+    @staticmethod
+    def _tab_page(*cards):
+        """One tab: a scrollable column of cards, so each tab stays short and focused."""
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(14)
+        for card in cards:
+            lay.addWidget(card)
+        lay.addStretch()
+        scroll.setWidget(inner)
+        return scroll
 
     # ---- cards ----
     def build_backup(self):

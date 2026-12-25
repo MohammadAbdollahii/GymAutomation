@@ -156,6 +156,18 @@ class TrafficReportPage(QWidget):
             return
         self.say(f"ذخیره شد: {path}")
 
+    def _export_default_name(self):
+        """Suggested download name carrying the displayed range, e.g. gym-traffic-1405-09-05_1405-10-04.csv."""
+        dates = self.range_dates
+        if dates is None:
+            try:
+                dates = self._read_range()
+            except ValueError:
+                dates = (date.today(), date.today())
+        start, end = dates
+        fmt = lambda d: format_jalali(d).replace("/", "-")
+        return f"gym-traffic-{fmt(start)}_{fmt(end)}.csv"
+
     def export_report(self):
         if not self.rows:
             self.say("رکوردی برای خروجی نیست", error=True)
@@ -163,6 +175,5 @@ class TrafficReportPage(QWidget):
         rows = [(jdt(r["at"][:10], time=False, digits=False), r["at"][11:16],
                  r["name"] + (" (مهمان)" if r["is_guest"] else ""), r["card_id"] or "",
                  KINDS.get(r["kind"], r["kind"])) for r in self.rows]
-        stamp = datetime.now().strftime("%Y%m%d")
-        self.save_csv(f"gym-traffic-{stamp}.csv",
+        self.save_csv(self._export_default_name(),
                       ["تاریخ", "ساعت", "نام", "شماره کارت", "نوع تردد"], rows)

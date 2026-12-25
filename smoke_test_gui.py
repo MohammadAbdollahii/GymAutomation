@@ -286,10 +286,14 @@ def _():
     check(traffic.rows and traffic.table.rowCount() == len(traffic.rows), "today's visits missing")
 
     captured = {}
-    traffic.save_csv = lambda default_name, header, rows: captured.update(header=header, rows=rows)
+    traffic.save_csv = lambda default_name, header, rows: captured.update(
+        default_name=default_name, header=header, rows=rows)
     traffic.export_report()
     check(captured.get("header") == ["تاریخ", "ساعت", "نام", "شماره کارت", "نوع تردد"], "traffic export header")
     check(len(captured.get("rows", [])) == len(traffic.rows), "traffic export row count")
+    today_name = _format_jalali(_date.today()).replace("/", "-")
+    check(captured.get("default_name") == f"gym-traffic-{today_name}_{today_name}.csv",
+          f"traffic export default name: {captured.get('default_name')}")
 
     # Calendar picker: open, go to next month, pick day 1 -> field fills with Persian digits and closes.
     from PySide6.QtWidgets import QPushButton as _QPushButton

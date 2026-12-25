@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 
 import db
 from charts import kpi_card
+from widgets import set_status
 from utils import fa, money
 
 
@@ -24,7 +25,7 @@ class DashboardPage(QWidget):
         header = QHBoxLayout()
         header.addWidget(QLabel("داشبورد", objectName="pageTitle"))
         header.addStretch()
-        self.updated = QLabel(objectName="muted")
+        self.updated = QLabel(objectName="statusPill")
         header.addWidget(self.updated)
         root.addLayout(header)
 
@@ -45,15 +46,19 @@ class DashboardPage(QWidget):
             card = QFrame(objectName="card")
             lay = QVBoxLayout(card)
             lay.setContentsMargins(16, 14, 16, 14)
-            lay.addWidget(QLabel(title, styleSheet="font-weight:bold;"))
+            lay.addWidget(QLabel(title, objectName="sectionTitle"))
             lst = QListWidget()
             lst.setMinimumHeight(120)
+            lst.setAlternatingRowColors(True)
+            lst.setToolTip("برای رفتن به پروفایل عضو، روی نامش دوبار کلیک کنید")
             lst.itemDoubleClicked.connect(self.on_double)
             lay.addWidget(lst, 1)
             self.lists[key] = lst
             if key == "inside":
                 checkout = QPushButton("ثبت خروج دستی")
                 checkout.setProperty("action", True)
+                checkout.setCursor(Qt.PointingHandCursor)
+                checkout.setToolTip("خروج نفر انتخاب‌شده از لیست حاضرین را ثبت می‌کند")
                 checkout.clicked.connect(self.checkout)
                 self.checkout_msg = QLabel(objectName="muted")
                 lay.addWidget(checkout)
@@ -79,9 +84,11 @@ class DashboardPage(QWidget):
         item = self.lists["inside"].currentItem()
         row_id = item.data(Qt.UserRole + 1) if item is not None else None
         if row_id is None:
+            set_status(self.checkout_msg, True)
             self.checkout_msg.setText("اول یک نفر را از لیست انتخاب کنید")
             return
         db.log_visit(row_id, "out")
+        set_status(self.checkout_msg)
         self.checkout_msg.setText("خروج ثبت شد")
         self.refresh()
 

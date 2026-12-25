@@ -17,13 +17,16 @@ class SectionCard(QPushButton):
     def __init__(self, title, icon_name):
         super().__init__()
         self.setProperty("section", True)
-        self.setFixedSize(220, 190)
+        self.setFixedSize(228, 196)
         self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleName(title)
+        self.setToolTip(f"{title}؛ ورود با رمز")
         lay = QVBoxLayout(self)
         lay.setAlignment(Qt.AlignCenter)
         lay.setSpacing(12)
-        icon = QLabel(alignment=Qt.AlignCenter)
-        icon.setPixmap(qta.icon(icon_name, color="#FFC400").pixmap(64, 64))
+        icon = QLabel(objectName="sectionIcon", alignment=Qt.AlignCenter)
+        icon.setFixedSize(68, 68)
+        icon.setPixmap(qta.icon(icon_name, color="#FFC400").pixmap(42, 42))
         label = QLabel(title, alignment=Qt.AlignCenter, styleSheet="font-size:18px; font-weight:bold;")
         hint = QLabel("ورود با رمز", objectName="muted", alignment=Qt.AlignCenter)
         for w in (icon, label, hint):
@@ -57,7 +60,7 @@ class SectionLogin(QWidget):
         self.unlock_timer.timeout.connect(self.unlock_form)
 
     def build_choose(self):
-        page = QWidget()
+        page = QWidget(objectName="loginBackdrop")
         lay = QVBoxLayout(page)
         lay.setAlignment(Qt.AlignCenter)
         lay.setSpacing(14)
@@ -80,15 +83,14 @@ class SectionLogin(QWidget):
                              objectName="muted", alignment=Qt.AlignCenter))
         lay.addSpacing(6)
         lay.addWidget(QLabel("محل ذخیره‌ی اطلاعات", objectName="muted", alignment=Qt.AlignCenter))
-        where = QLabel(str(db.BASE), alignment=Qt.AlignCenter)
+        where = QLabel(str(db.BASE), objectName="pathLabel", alignment=Qt.AlignCenter)
         where.setLayoutDirection(Qt.LeftToRight)
         where.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        where.setStyleSheet("color:#A1A1AA; font-size:11px;")
         lay.addWidget(where)
         return page
 
     def build_password(self):
-        page = QWidget()
+        page = QWidget(objectName="loginBackdrop")
         outer = QVBoxLayout(page)
         outer.addStretch()
         card = QFrame(objectName="card")
@@ -104,15 +106,15 @@ class SectionLogin(QWidget):
         for field, text in ((self.pw1, "رمز"), (self.pw2, "تکرار رمز")):
             field.setEchoMode(QLineEdit.EchoMode.Password)
             field.setPlaceholderText(text)
+            field.setAccessibleName(text)
+            field.setToolTip(text)
             field.returnPressed.connect(self.submit)
         self.btn = QPushButton()
         self.btn.setProperty("primary", True)
         self.btn.clicked.connect(self.submit)
-        self.forgot = QPushButton("رمز را فراموش کرده‌ام")
+        self.forgot = QPushButton("رمز را فراموش کرده‌ام", objectName="forgotButton")
         self.forgot.setFlat(True)
         self.forgot.setCursor(Qt.PointingHandCursor)
-        self.forgot.setStyleSheet("QPushButton { background:transparent; border:none; color:#FFC400; }"
-                                  "QPushButton:hover { text-decoration: underline; }")
         self.forgot.clicked.connect(self.show_recover)
         back = QPushButton("بازگشت")
         back.setProperty("action", True)
@@ -126,7 +128,7 @@ class SectionLogin(QWidget):
         return page
 
     def build_recover(self):
-        page = QWidget()
+        page = QWidget(objectName="loginBackdrop")
         outer = QVBoxLayout(page)
         outer.addStretch()
         card = QFrame(objectName="card")
@@ -145,12 +147,16 @@ class SectionLogin(QWidget):
                                  "background:#0B0B0C; padding:8px; border-radius:8px;")
         self.code = QLineEdit()
         self.code.setPlaceholderText("کلید بازیابی (مثل XXXX-XXXX-XXXX-XXXX)")
+        self.code.setAccessibleName("کلید بازیابی")
+        self.code.setToolTip("کلید بازیابی را دقیقاً همان‌طور که یادداشت کرده‌اید وارد کنید")
         self.code.setLayoutDirection(Qt.LeftToRight)
         self.new1 = QLineEdit()
         self.new2 = QLineEdit()
         for field, text in ((self.new1, "رمز جدید"), (self.new2, "تکرار رمز جدید")):
             field.setEchoMode(QLineEdit.EchoMode.Password)
             field.setPlaceholderText(text)
+            field.setAccessibleName(text)
+            field.setToolTip(text)
         for field in (self.code, self.new1, self.new2):
             field.returnPressed.connect(self.submit_recover)
         self.r_btn = QPushButton("بازیابی و ورود")

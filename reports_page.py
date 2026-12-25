@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 
 import db
 from charts import BarChart, chart_card, kpi_card
+from widgets import polish_combo, set_status
 from utils import WEEKDAYS, fa, jdt, to_jalali, visit_stats
 
 ABSENT_DAYS = 14
@@ -43,15 +44,18 @@ class ReportsPage(QWidget):
         header = QHBoxLayout()
         header.addWidget(QLabel("گزارش‌ها", objectName="pageTitle"))
         header.addStretch()
-        self.period = QComboBox()
+        self.period = polish_combo(QComboBox())
         for label, key in self.PERIODS:
             self.period.addItem(label, key)
         self.period.setCurrentIndex(2)
+        self.period.setToolTip("بازه‌ی زمانی گزارش")
         self.period.currentIndexChanged.connect(self.refresh)
         header.addWidget(self.period)
         for text, slot in (("خروجی تردد (اکسل)", self.export_log), ("خروجی مراجعات اعضا (اکسل)", self.export_members)):
             btn = QPushButton(text)
             btn.setProperty("action", True)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setToolTip("دانلود خروجی اکسل (CSV)")
             btn.clicked.connect(slot)
             header.addWidget(btn)
         root.addLayout(header)
@@ -76,8 +80,9 @@ class ReportsPage(QWidget):
         row.addWidget(days_card, 2)
         root.addLayout(row)
 
-        self.mode = QComboBox()
+        self.mode = polish_combo(QComboBox())
         self.mode.addItems(["پرمراجعه‌ترین اعضا", f"غایب‌ها (بیش از {fa(ABSENT_DAYS)} روز بدون مراجعه)"])
+        self.mode.setToolTip("نوع جدول گزارش")
         self.mode.currentIndexChanged.connect(self.fill_table)
         self.table = QTableWidget(0, 4)
         self.table.verticalHeader().setVisible(False)
@@ -85,6 +90,10 @@ class ReportsPage(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionMode(QAbstractItemView.NoSelection)
         self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setDefaultSectionSize(38)
+        self.table.horizontalHeader().setMinimumSectionSize(90)
+        self.table.setToolTip("نتایج بر اساس بازه و نوع گزارش انتخاب‌شده")
         self.table.setMinimumHeight(260)
         table_card = QFrame(objectName="card")
         lay = QVBoxLayout(table_card)
@@ -183,7 +192,7 @@ class ReportsPage(QWidget):
 
     # ---- exports ----
     def say(self, text, error=False):
-        self.msg.setStyleSheet("color:#f87171;" if error else "color:#A1A1AA;")
+        set_status(self.msg, error)
         self.msg.setText(text)
 
     def save_csv(self, default_name, header, rows):

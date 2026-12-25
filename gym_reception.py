@@ -11,13 +11,13 @@ import db
 from accounting_page import AccountingPage
 from dashboard_page import DashboardPage
 from utils import jdt
-from widgets import MarqueeLabel
+from widgets import MarqueeLabel, polish_combo, polish_spin, set_status
 import backup
 from login_page import SectionLogin
 from reports_page import ReportsPage
 from settings_page import DEFAULT_CLUB_NAME, SettingsPage
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+from PySide6.QtCore import Qt, QSize, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QButtonGroup, QComboBox, QDialog, QFileDialog,
     QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
@@ -26,66 +26,132 @@ from PySide6.QtWidgets import (
 )
 
 QSS = """
-QWidget { background:#0B0B0C; color:#F5F5F0; font-size:14px; }
+
+QWidget { background:#0C0C0E; color:#F5F5F0; font-size:14px;
+    selection-background-color:#FFC400; selection-color:#141414; }
+QDialog { background:#141418; }
 QLabel { background:transparent; }
-#sidebar { background:#131315; border-left:1px solid #2E2E33; }
+MarqueeLabel { background:transparent; }
+QScrollArea { background:transparent; border:none; }
+QScrollArea > QWidget > QWidget { background:transparent; }
+#sidebar { background:qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #17171C, stop:1 #0F0F12);
+    border-left:1px solid #34343C; }
 #brandRow { background:transparent; }
 QWidget#plain { background:transparent; }
-#brand { font-size:16px; font-weight:bold; }
-QPushButton[nav="true"] { background:transparent; border:none; border-radius:8px; }
-QPushButton[nav="true"]:hover { background:#2A2A2E; }
-QPushButton[nav="true"]:checked { background:#3A3000; }
-QFrame#card { background:#1C1C1F; border:1px solid #2E2E33; border-radius:12px; }
-QFrame#tile { background:#0B0B0C; border:none; border-radius:8px; }
-QLabel#tileTitle { color:#A1A1AA; font-size:12px; }
-QLabel#tileValue { font-weight:bold; }
-QLabel#muted { color:#A1A1AA; }
-QLabel#pageTitle { font-size:20px; font-weight:bold; }
-QLabel#avatar { background:#2E2E33; border-radius:32px; font-size:20px; font-weight:bold; }
-QLabel#banner { border-radius:8px; padding:12px 14px; font-size:16px; font-weight:bold; }
-QLabel#banner[state="idle"]   { background:#2A2A2E; color:#A1A1AA; }
-QLabel#banner[state="ok"]     { background:#0F2E1A; color:#4ADE80; }
-QLabel#banner[state="out"]    { background:#14283d; color:#60a5fa; }
-QLabel#banner[state="denied"] { background:#3b1618; color:#f87171; }
-QLineEdit { background:#1C1C1F; border:1px solid #2E2E33; border-radius:10px;
-    padding:12px 14px; font-size:15px; }
-QLineEdit:focus { border:1px solid #FFC400; }
-QPushButton[action="true"] { background:transparent; border:1px solid #2E2E33;
-    border-radius:8px; padding:10px; }
-QPushButton[action="true"]:hover { background:#2A2A2E; }
-QListWidget { background:transparent; border:none; outline:none; }
-QListWidget::item { padding:9px 4px; border-bottom:1px solid #2E2E33; }
-QListWidget::item:hover { background:#2A2A2E; }
-QListWidget::item:selected, QListWidget::item:selected:!active { background:#3A3000; color:#FFD84D; }
-QTableWidget { background:transparent; border:none; outline:none; }
-QTableWidget::item { padding:6px; border-bottom:1px solid #2E2E33; }
-QTableWidget::item:selected, QTableWidget::item:selected:!active { background:#3A3000; color:#FFD84D; }
-QHeaderView::section { background:transparent; color:#A1A1AA; border:none;
-    border-bottom:1px solid #2E2E33; padding:6px; }
-QComboBox, QSpinBox { background:#1C1C1F; border:1px solid #2E2E33; border-radius:8px; padding:8px 10px; }
-QComboBox QAbstractItemView { background:#1C1C1F; border:1px solid #2E2E33; selection-background-color:#2A2A2E; }
-QPushButton[primary="true"] { background:#FFC400; color:#0b0b0b; border:none;
-    border-radius:8px; padding:10px 18px; font-weight:bold; }
-QPushButton[primary="true"]:hover { background:#FFD84D; }
-QPushButton[danger="true"] { background:transparent; color:#f87171;
-    border:1px solid #5b2226; border-radius:8px; padding:10px; }
-QPushButton[danger="true"]:hover { background:#2a1517; }
-QPushButton[primary="true"]:disabled { background:#2A2A2E; color:#6B6B73; }
-QPushButton[action="true"]:disabled, QPushButton[danger="true"]:disabled { background:transparent; color:#55555C; border:1px solid #2E2E33; }
-QLineEdit:disabled { background:#131315; color:#6B6B73; }
-QCheckBox:disabled { color:#6B6B73; }
+QWidget#loginBackdrop { background:qradialgradient(cx:0.5, cy:0.32, radius:0.95, fx:0.5, fy:0.22,
+    stop:0 #292118, stop:0.42 #151517, stop:1 #090909); }
+#brand { font-size:16px; font-weight:700; }
+QFrame#separator { background:#2E2E35; border:none; max-height:1px; }
+QPushButton { border-radius:10px; }
+QPushButton:focus { outline:none; }
+QPushButton[nav="true"] { background:transparent; border:1px solid transparent; border-radius:10px;
+    padding:0; text-align:right; }
+QPushButton[nav="true"] QLabel { font-weight:600; }
+QPushButton[nav="true"]:hover { background:#26262D; }
+QPushButton[nav="true"]:checked { background:qlineargradient(x1:0, y1:0, x2:1, y2:0,
+    stop:0 #3D3200, stop:1 #2A2300); border:1px solid #6B5310; }
+QPushButton[nav="true"]:pressed { background:#1D1B12; }
+QPushButton[nav="true"]:focus { border-color:#FFC400; }
+QFrame#card { background:qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #212128, stop:1 #17171B);
+    border:1px solid #34343C; border-radius:14px; }
+QFrame#tile { background:#111114; border:1px solid #2B2B31; border-radius:12px; }
+QLabel#tileTitle { color:#B5B5BE; font-size:12px; font-weight:600; }
+QLabel#tileValue { font-size:16px; font-weight:700; }
+QLabel#muted { color:#B5B5BE; }
+QLabel#errorLabel { color:#FF9A9A; background:#2A1517; border:1px solid #6E2A30;
+    border-radius:8px; padding:7px 10px; }
+QLabel#pageTitle { font-size:21px; font-weight:700; }
+QLabel#sectionTitle { color:#F5F5F0; font-size:15px; font-weight:700;
+    border-right:3px solid #FFC400; padding:2px 9px 2px 0; }
+QLabel#statusPill { color:#D9D9DF; background:#17171B; border:1px solid #34343C;
+    border-radius:16px; padding:7px 12px; font-weight:600; }
+QLabel#avatar { background:qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #30303A, stop:1 #1E1E24);
+    border:1px solid #4A4A55; border-radius:32px; font-size:20px; font-weight:700; }
+QLabel#memberName { font-size:19px; font-weight:700; }
+QLabel#banner { border:1px solid transparent; border-radius:12px; padding:14px 16px;
+    font-size:17px; font-weight:700; }
+QLabel#banner[state="idle"]   { background:#24242A; border-color:#3A3A42; color:#C9C9D1; }
+QLabel#banner[state="ok"]     { background:#0E2E1B; border-color:#256644; color:#6EE7A0; }
+QLabel#banner[state="out"]    { background:#122A42; border-color:#2D5B85; color:#7DB8FF; }
+QLabel#banner[state="denied"] { background:#36171A; border-color:#7A2B31; color:#FF9A9A; }
+QLineEdit, QComboBox, QSpinBox { background:#141419; border:1px solid #34343C; border-radius:10px;
+    padding:10px 12px; min-height:24px; color:#F5F5F0; }
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover { border-color:#4B4B56; }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color:#FFC400; background:#18181F; }
+QLineEdit#scanField { font-size:17px; font-weight:600; padding:15px 16px; border-radius:12px; }
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled { background:#111113; color:#777780;
+    border-color:#2A2A30; }
+QComboBox { padding-right:12px; }
+QComboBox QAbstractItemView { background:#1B1B20; border:1px solid #3F3F48; border-radius:10px;
+    padding:4px; selection-background-color:#3D3200; selection-color:#FFD84D; outline:none; }
+QComboBox QAbstractItemView::item { padding:7px 10px; border-radius:6px; }
+QComboBox QAbstractItemView::item:hover { background:#26262D; }
+QPushButton[action="true"] { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #26262D, stop:1 #1A1A1F); border:1px solid #3A3A43; border-radius:10px;
+    padding:11px 16px; color:#F5F5F0; font-weight:600; }
+QPushButton[action="true"]:hover { background:#2E2E36; border-color:#FFC400; }
+QPushButton[action="true"]:focus { border-color:#FFC400; }
+QPushButton[action="true"]:pressed { background:#17171B; }
+QPushButton[action="true"]:disabled { background:#141416; color:#66666E; border-color:#2B2B31; }
+QPushButton[primary="true"] { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #FFD84D, stop:1 #FFB300); color:#171300; border:1px solid #FFD84D;
+    border-radius:10px; padding:11px 18px; font-weight:700; }
+QPushButton[primary="true"]:hover { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #FFE27A, stop:1 #FFC400); }
+QPushButton[primary="true"]:pressed { background:#E0A800; }
+QPushButton[primary="true"]:disabled { background:#2A2A2E; color:#777780; border-color:#34343C; }
+QPushButton[danger="true"] { background:#2A1517; color:#FF9A9A; border:1px solid #6E2A30;
+    border-radius:10px; padding:11px 16px; font-weight:600; }
+QPushButton[danger="true"]:hover { background:#3A1B1E; border-color:#A33B42; }
+QPushButton[danger="true"]:pressed { background:#241114; }
+QPushButton[danger="true"]:disabled { background:transparent; color:#66666E; border-color:#34343C; }
+QPushButton#forgotButton { background:transparent; border:none; color:#FFC400; padding:6px 10px; }
+QPushButton#forgotButton:hover { color:#FFD84D; text-decoration:underline; }
+QListWidget, QTableWidget { background:transparent; border:none; outline:none; color:#F5F5F0;
+    alternate-background-color:#1D1D22; }
+QListWidget::viewport, QTableWidget::viewport { background:transparent; }
+QListWidget::item { padding:10px 8px; border-bottom:1px solid #2B2B31; border-radius:8px; }
+QListWidget::item:hover { background:#26262D; }
+QListWidget::item:selected, QListWidget::item:selected:!active { background:#3D3200; color:#FFD84D; }
+QTableWidget::item { padding:8px; border-bottom:1px solid #2B2B31; }
+QTableWidget::item:hover { background:#26262D; }
+QTableWidget::item:selected, QTableWidget::item:selected:!active { background:#3D3200; color:#FFD84D; }
+QHeaderView { background:transparent; }
+QHeaderView::section { background:#222228; color:#C9C9D1; border:none; border-bottom:1px solid #3A3A43;
+    padding:9px 8px; font-weight:700; }
+QTableCornerButton::section { background:#222228; border:none; }
+QCheckBox { background:transparent; spacing:8px; padding:4px 0; }
+QCheckBox::indicator { width:18px; height:18px; border-radius:5px; border:1px solid #8A8A94;
+    background:#17171B; }
+QCheckBox::indicator:hover { border-color:#FFC400; }
+QCheckBox::indicator:checked { background:#FFC400; border-color:#FFC400; }
+QCheckBox::indicator:checked:hover { background:#FFD84D; }
+QCheckBox::indicator:disabled { background:#17171B; border-color:#4A4A52; }
+QCheckBox:disabled { color:#777780; }
 QScrollBar:vertical { background:transparent; width:10px; margin:0; }
-QScrollBar::handle:vertical { background:#2E2E33; border-radius:5px; min-height:24px; }
+QScrollBar::handle:vertical { background:#34343C; border-radius:5px; min-height:24px; }
+QScrollBar::handle:vertical:hover { background:#55555F; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }
 QScrollBar:horizontal { background:transparent; height:10px; margin:0; }
-QScrollBar::handle:horizontal { background:#2E2E33; border-radius:5px; min-width:24px; }
+QScrollBar::handle:horizontal { background:#34343C; border-radius:5px; min-width:24px; }
+QScrollBar::handle:horizontal:hover { background:#55555F; }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width:0; }
-QCheckBox::indicator { width:18px; height:18px; border-radius:5px; border:1px solid #8A8A93; background:#1C1C1F; }
-QCheckBox::indicator:checked { background:#FFC400; border-color:#FFC400; }
-QPushButton[section="true"] { background:#1C1C1F; border:1px solid #2E2E33; border-radius:16px; }
-QPushButton[section="true"]:hover { background:#222226; border:1px solid #FFC400; }
-QLabel#sectionBadge { color:#FFC400; font-size:12px; }
-QLabel#bigTitle { font-size:26px; font-weight:bold; }
+QPushButton[section="true"] { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #24242B, stop:1 #17171B); border:1px solid #3A3A43; border-radius:18px; }
+QPushButton[section="true"]:hover { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #2C2C34, stop:1 #1B1B20); border:1px solid #FFC400; }
+QPushButton[section="true"]:pressed { background:#141418; }
+QPushButton[section="true"]:focus { border-color:#FFC400; }
+QLabel#sectionBadge { color:#FFD84D; background:#2B2300; border:1px solid #665200;
+    border-radius:10px; padding:5px 10px; font-size:12px; font-weight:700; }
+QLabel#sectionIcon { background:#2B2300; border:1px solid #665200; border-radius:34px; }
+QLabel#iconBadge { background:#2B2300; border:1px solid #665200; border-radius:24px; }
+QLabel#pathLabel { color:#9A9AA3; font-size:11px; }
+QLabel#bigTitle { font-size:27px; font-weight:700; }
+QLabel#kpiValue { font-size:23px; font-weight:700; }
+QToolTip { background:#24242B; color:#F5F5F0; border:1px solid #665200; border-radius:8px;
+    padding:7px 9px; }
+
 """
 
 FA = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
@@ -132,13 +198,13 @@ class WatermarkCard(QFrame):
         logo = branding.logo_pixmap()
         if logo.isNull():
             return
-        size = int(min(self.width(), self.height()) * 0.7)
+        size = min(int(min(self.width(), self.height()) * 0.48), 380)
         if self._scaled[0] != size or self._scaled[1] is None:
             self._scaled = (size, logo.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         pix = self._scaled[1]
         painter = QPainter(self)
-        painter.setOpacity(0.28)
-        painter.drawPixmap((self.width() - pix.width()) // 2, (self.height() - pix.height()) // 2 + 24, pix)
+        painter.setOpacity(0.13)
+        painter.drawPixmap((self.width() - pix.width()) // 2, (self.height() - pix.height()) // 2 + 18, pix)
 
     def refresh_logo(self):
         self._scaled = (0, None)
@@ -160,18 +226,20 @@ class GuestDialog(QDialog):
         hint.setWordWrap(True)
         lay.addWidget(hint)
         self.name = QLineEdit()
-        self.name.setPlaceholderText("نام (اختیاری)")
+        self.name.setPlaceholderText("نام مهمان (اختیاری)")
         self.phone = QLineEdit()
-        self.phone.setPlaceholderText("تلفن (اختیاری)")
+        self.phone.setPlaceholderText("شماره تلفن (اختیاری)")
         for field in (self.name, self.phone):
             field.setStyleSheet("padding:8px 10px;")
+            field.setClearButtonEnabled(True)
             lay.addWidget(field)
         lay.addWidget(QLabel("مبلغ دریافتی", objectName="muted"))
-        self.amount = QSpinBox()
+        self.amount = polish_spin(QSpinBox())
         self.amount.setRange(0, 1_000_000_000)
         self.amount.setSingleStep(10_000)
         self.amount.setSuffix(" تومان")
         self.amount.setValue(int(db.get_setting("guest_price", "0")))
+        self.amount.setToolTip("مبلغ دریافتی از مهمان؛ برای جلسه‌ی آزمایشی رایگان صفر بگذارید")
         lay.addWidget(self.amount)
         row = QHBoxLayout()
         ok = QPushButton("ثبت ورود")
@@ -201,15 +269,18 @@ class ReceptionPage(QWidget):
         header = QHBoxLayout()
         header.addWidget(QLabel("پذیرش", objectName="pageTitle"))
         header.addStretch()
-        self.count_label = QLabel(objectName="muted")
-        self.clock_label = QLabel(objectName="muted")
+        self.count_label = QLabel(objectName="statusPill")
+        self.clock_label = QLabel(objectName="statusPill")
         header.addWidget(self.count_label)
         header.addSpacing(16)
         header.addWidget(self.clock_label)
         root.addLayout(header)
 
-        self.scan = QLineEdit()
-        self.scan.setPlaceholderText("کارت را اسکن کنید یا شماره کارت را وارد کنید (تست: 1024 تا 1027)")
+        self.scan = QLineEdit(objectName="scanField")
+        self.scan.setPlaceholderText("کارت را اسکن کنید یا شماره کارت را وارد کنید")
+        self.scan.setToolTip("شماره کارت را اسکن کنید یا وارد کنید و Enter بزنید")
+        self.scan.setAccessibleName("اسکن کارت")
+        self.scan.setClearButtonEnabled(True)
         self.scan.returnPressed.connect(self.on_scan)
         root.addWidget(self.scan)
 
@@ -223,6 +294,10 @@ class ReceptionPage(QWidget):
         for text, slot in (("ثبت ورود مهمان", self.register_guest), ("باز کردن دستی گیت", self.open_gate)):
             btn = QPushButton(text)
             btn.setProperty("action", True)
+            btn.setMinimumHeight(44)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setToolTip("ثبت ورود مهمان تک‌جلسه‌ای یا جلسه‌ی آزمایشی" if text == "ثبت ورود مهمان"
+                           else "باز کردن دستی گیت بدون ثبت تردد")
             if slot:
                 btn.clicked.connect(slot)
             actions.addWidget(btn)
@@ -252,7 +327,7 @@ class ReceptionPage(QWidget):
         self.avatar.setFixedSize(64, 64)
         who.addWidget(self.avatar)
         names = QVBoxLayout()
-        self.name_label = QLabel(styleSheet="font-size:18px; font-weight:bold;")
+        self.name_label = QLabel(objectName="memberName")
         self.card_label = QLabel(objectName="muted")
         names.addStretch()
         names.addWidget(self.name_label)
@@ -278,10 +353,11 @@ class ReceptionPage(QWidget):
         card = QFrame(objectName="card")
         lay = QVBoxLayout(card)
         lay.setContentsMargins(16, 14, 16, 14)
-        title = QLabel("آخرین تردد")
-        title.setStyleSheet("font-weight:bold;")
+        title = QLabel("آخرین تردد", objectName="sectionTitle")
         lay.addWidget(title)
         self.log = QListWidget()
+        self.log.setAlternatingRowColors(True)
+        self.log.setToolTip("آخرین ترددهای ثبت‌شده در این نوبت کاری")
         lay.addWidget(self.log)
         return card
 
@@ -414,12 +490,12 @@ class RenewDialog(QDialog):
         lay.setSpacing(12)
         lay.addWidget(QLabel(member["name"], styleSheet="font-size:16px; font-weight:bold;"))
 
-        self.plan = QComboBox()
+        self.plan = polish_combo(QComboBox())
         self.plan.addItem("فقط پرداخت بدهی", None)
         for pid, p in self.plans.items():
             self.plan.addItem(p["name"], pid)
-        self.discount = QSpinBox()
-        self.unit = QComboBox()
+        self.discount = polish_spin(QSpinBox())
+        self.unit = polish_combo(QComboBox())
         self.unit.addItem("تومان", "amount")
         self.unit.addItem("درصد", "percent")
         discount_row = QWidget(objectName="plain")
@@ -428,7 +504,7 @@ class RenewDialog(QDialog):
         discount_lay.setSpacing(8)
         discount_lay.addWidget(self.discount, 1)
         discount_lay.addWidget(self.unit)
-        self.paid = QSpinBox()
+        self.paid = polish_spin(QSpinBox())
         self.paid.setRange(0, 1_000_000_000)
         self.paid.setSingleStep(50_000)
         self.paid.setSuffix(" تومان")
@@ -545,10 +621,14 @@ class MembersPage(QWidget):
         filters = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText("جستجوی نام، تلفن یا شماره کارت")
+        self.search.setToolTip("بر اساس نام، شماره تلفن یا شماره کارت جستجو کنید")
+        self.search.setAccessibleName("جستجوی اعضا")
+        self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.refresh)
-        self.filter = QComboBox()
+        self.filter = polish_combo(QComboBox())
         for label, key in self.FILTERS:
             self.filter.addItem(label, key)
+        self.filter.setToolTip("نمایش اعضا بر اساس وضعیت")
         self.filter.currentIndexChanged.connect(self.refresh)
         filters.addWidget(self.search, 1)
         filters.addWidget(self.filter)
@@ -577,6 +657,10 @@ class MembersPage(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setDefaultSectionSize(40)
+        self.table.horizontalHeader().setMinimumSectionSize(80)
+        self.table.setToolTip("برای ویرایش یا مشاهده‌ی جزئیات، یک عضو را انتخاب کنید")
         self.table.itemSelectionChanged.connect(self.on_select)
         lay.addWidget(self.table)
         return card
@@ -592,6 +676,8 @@ class MembersPage(QWidget):
         self.photo.setFixedSize(64, 64)
         pick = QPushButton("انتخاب عکس")
         pick.setProperty("action", True)
+        pick.setCursor(Qt.PointingHandCursor)
+        pick.setToolTip("انتخاب عکس پروفایل عضو")
         pick.clicked.connect(self.pick_photo)
         top.addWidget(self.photo)
         top.addWidget(pick)
@@ -605,6 +691,10 @@ class MembersPage(QWidget):
         self.card_id = QLineEdit()
         for w in (self.name, self.phone, self.card_id):
             w.setStyleSheet("padding:8px 10px;")
+            w.setClearButtonEnabled(True)
+        self.name.setPlaceholderText("نام و نام خانوادگی")
+        self.phone.setPlaceholderText("شماره تلفن")
+        self.card_id.setPlaceholderText("شماره کارت")
         for label, widget in (("نام", self.name), ("تلفن", self.phone), ("شماره کارت", self.card_id)):
             form.addRow(label, widget)
         lay.addLayout(form)
@@ -619,13 +709,13 @@ class MembersPage(QWidget):
         adjust_lay.addWidget(QLabel("اصلاح دستی (هر تغییر در تاریخچه ثبت می‌شود)", objectName="muted"))
         adjust_form = QFormLayout()
         adjust_form.setSpacing(8)
-        self.adj_days = QSpinBox()
+        self.adj_days = polish_spin(QSpinBox())
         self.adj_days.setRange(0, 3650)
         self.adj_days.setSuffix(" روز")
-        self.adj_sessions = QSpinBox()
+        self.adj_sessions = polish_spin(QSpinBox())
         self.adj_sessions.setRange(0, 1000)
         self.adj_sessions.setSuffix(" جلسه")
-        self.adj_debt = QSpinBox()
+        self.adj_debt = polish_spin(QSpinBox())
         self.adj_debt.setRange(0, 1_000_000_000)
         self.adj_debt.setSingleStep(50_000)
         self.adj_debt.setSuffix(" تومان")
@@ -648,7 +738,7 @@ class MembersPage(QWidget):
         for w in (self.save_btn, self.renew_btn, self.toggle_btn, self.note):
             lay.addWidget(w)
 
-        self.hist_mode = QComboBox()
+        self.hist_mode = polish_combo(QComboBox())
         self.hist_mode.addItems(["آخرین مراجعات", "آخرین پرداخت‌ها", "اصلاحات دستی"])
         self.hist_mode.currentIndexChanged.connect(self.fill_history)
         lay.addWidget(self.hist_mode)
@@ -658,7 +748,7 @@ class MembersPage(QWidget):
         return card
 
     def set_note(self, text, error=False):
-        self.note.setStyleSheet("color:#f87171;" if error else "color:#A1A1AA;")
+        set_status(self.note, error)
         self.note.setText(text)
 
     def refresh(self, *_):
@@ -870,6 +960,10 @@ class PlansPage(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setDefaultSectionSize(40)
+        self.table.horizontalHeader().setMinimumSectionSize(80)
+        self.table.setToolTip("برای ویرایش پلن، یک ردیف را انتخاب کنید")
         self.table.itemSelectionChanged.connect(self.on_select)
         lay.addWidget(self.table)
         return card
@@ -883,13 +977,15 @@ class PlansPage(QWidget):
         form.setSpacing(8)
         self.name = QLineEdit()
         self.name.setStyleSheet("padding:8px 10px;")
-        self.days = QSpinBox()
+        self.name.setPlaceholderText("نام پلن، مثلاً ماهانه")
+        self.name.setClearButtonEnabled(True)
+        self.days = polish_spin(QSpinBox())
         self.days.setRange(1, 3650)
         self.days.setSuffix(" روز")
-        self.sessions = QSpinBox()
+        self.sessions = polish_spin(QSpinBox())
         self.sessions.setRange(1, 1000)
         self.sessions.setSuffix(" جلسه")
-        self.price = QSpinBox()
+        self.price = polish_spin(QSpinBox())
         self.price.setRange(0, 1_000_000_000)
         self.price.setSingleStep(50_000)
         self.price.setSuffix(" تومان")
@@ -911,7 +1007,7 @@ class PlansPage(QWidget):
         return card
 
     def set_note(self, text, error=False):
-        self.note.setStyleSheet("color:#f87171;" if error else "color:#A1A1AA;")
+        set_status(self.note, error)
         self.note.setText(text)
 
     def refresh(self):
@@ -997,7 +1093,10 @@ class NavButton(QPushButton):
         super().__init__()
         self.setProperty("nav", True)
         self.setCheckable(True)
-        self.setFixedHeight(42)
+        self.setFixedHeight(44)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip(text)
+        self.setAccessibleName(text)
         self.icon_name = icon_name
         self.icon_label = QLabel()
         self.icon_label.setFixedSize(22, 22)
@@ -1014,7 +1113,7 @@ class NavButton(QPushButton):
         self.refresh(False)
 
     def refresh(self, checked):
-        color = "#FFC400" if checked else "#A1A1AA"
+        color = "#FFD84D" if checked else "#C9C9D1"
         self.icon_label.setPixmap(qta.icon(self.icon_name, color=color).pixmap(20, 20))
         self.text_label.setStyleSheet(f"color:{color};")
 
@@ -1035,16 +1134,17 @@ class MainWindow(QWidget):
     def __init__(self, section_label=""):
         super().__init__()
         self.setWindowTitle(f"مدیریت باشگاه، بخش {section_label}" if section_label else "مدیریت باشگاه")
-        self.resize(1000, 760)
+        self.resize(1040, 780)
+        self.setMinimumSize(920, 640)
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
         sidebar = QFrame(objectName="sidebar")
-        sidebar.setFixedWidth(180)
+        sidebar.setFixedWidth(188)
         side = QVBoxLayout(sidebar)
-        side.setContentsMargins(10, 14, 10, 14)
-        side.setSpacing(4)
+        side.setContentsMargins(12, 14, 12, 14)
+        side.setSpacing(5)
         brand = QWidget(objectName="brandRow")
         brand_lay = QVBoxLayout(brand)
         brand_lay.setContentsMargins(4, 4, 4, 14)
@@ -1057,6 +1157,9 @@ class MainWindow(QWidget):
         badge = QLabel(f"بخش {section_label}" if section_label else "", objectName="sectionBadge",
                        alignment=Qt.AlignCenter)
         brand_lay.addWidget(badge)
+        separator = QFrame(objectName="separator")
+        separator.setFixedHeight(1)
+        brand_lay.addWidget(separator)
         side.addWidget(brand)
 
         self.stack = QStackedWidget()
@@ -1075,6 +1178,10 @@ class MainWindow(QWidget):
         side.addStretch()
         switch = QPushButton("تعویض بخش")
         switch.setProperty("action", True)
+        switch.setCursor(Qt.PointingHandCursor)
+        switch.setToolTip("خروج از این بخش و بازگشت به صفحه‌ی انتخاب بخش")
+        switch.setIcon(qta.icon("mdi6.swap-horizontal", color="#F5F5F0"))
+        switch.setIconSize(QSize(18, 18))
         switch.clicked.connect(self.switch_requested.emit)
         side.addWidget(switch)
         self.dashboard.member_requested.connect(self.open_member)
@@ -1087,7 +1194,7 @@ class MainWindow(QWidget):
 
     def apply_logo(self):
         pix = branding.logo_pixmap()
-        self.logo_label.setPixmap(pix.scaled(104, 104, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self.logo_label.setPixmap(pix.scaled(96, 96, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         reception = self.stack.widget(0) if hasattr(self, "stack") else None
         if reception is not None and hasattr(reception, "member_card"):
             reception.member_card.refresh_logo()
@@ -1140,8 +1247,13 @@ class AppController:
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setLayoutDirection(Qt.RightToLeft)
+    branding.load_bundled_fonts()
+    palette = app.palette()
+    palette.setColor(QPalette.PlaceholderText, QColor("#9A9AA3"))
+    palette.setColor(QPalette.Text, QColor("#F5F5F0"))
+    app.setPalette(palette)
     font = QFont()
-    font.setFamilies(["Iranian Sans"])
+    font.setFamilies(["Vazirmatn", "Iranian Sans", "Tahoma", "Segoe UI", "Noto Sans Arabic", "Arial"])
     font.setPointSize(10)
     app.setFont(font)
     app.setStyleSheet(QSS)

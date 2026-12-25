@@ -76,7 +76,7 @@ QLabel#banner[state="ok"]     { background:#0E2E1B; border-color:#256644; color:
 QLabel#banner[state="out"]    { background:#122A42; border-color:#2D5B85; color:#7DB8FF; }
 QLabel#banner[state="denied"] { background:#36171A; border-color:#7A2B31; color:#FF9A9A; }
 QLineEdit, QComboBox, QSpinBox { background:#141419; border:1px solid #34343C; border-radius:10px;
-    padding:10px 12px; min-height:24px; color:#F5F5F0; }
+    padding:8px 12px; min-height:22px; color:#F5F5F0; }
 QLineEdit:hover, QComboBox:hover, QSpinBox:hover { border-color:#4B4B56; }
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color:#FFC400; background:#18181F; }
 QLineEdit#scanField { font-size:17px; font-weight:600; padding:15px 16px; border-radius:12px; }
@@ -89,20 +89,20 @@ QComboBox QAbstractItemView::item { padding:7px 10px; border-radius:6px; }
 QComboBox QAbstractItemView::item:hover { background:#26262D; }
 QPushButton[action="true"] { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
     stop:0 #26262D, stop:1 #1A1A1F); border:1px solid #3A3A43; border-radius:10px;
-    padding:11px 16px; color:#F5F5F0; font-weight:600; }
+    padding:8px 18px; color:#F5F5F0; font-weight:600; max-width:340px; }
 QPushButton[action="true"]:hover { background:#2E2E36; border-color:#FFC400; }
 QPushButton[action="true"]:focus { border-color:#FFC400; }
 QPushButton[action="true"]:pressed { background:#17171B; }
 QPushButton[action="true"]:disabled { background:#141416; color:#66666E; border-color:#2B2B31; }
 QPushButton[primary="true"] { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
     stop:0 #FFD84D, stop:1 #FFB300); color:#171300; border:1px solid #FFD84D;
-    border-radius:10px; padding:11px 18px; font-weight:700; }
+    border-radius:10px; padding:9px 22px; font-weight:700; max-width:360px; }
 QPushButton[primary="true"]:hover { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
     stop:0 #FFE27A, stop:1 #FFC400); }
 QPushButton[primary="true"]:pressed { background:#E0A800; }
 QPushButton[primary="true"]:disabled { background:#2A2A2E; color:#777780; border-color:#34343C; }
 QPushButton[danger="true"] { background:#2A1517; color:#FF9A9A; border:1px solid #6E2A30;
-    border-radius:10px; padding:11px 16px; font-weight:600; }
+    border-radius:10px; padding:8px 18px; font-weight:600; max-width:340px; }
 QPushButton[danger="true"]:hover { background:#3A1B1E; border-color:#A33B42; }
 QPushButton[danger="true"]:pressed { background:#241114; }
 QPushButton[danger="true"]:disabled { background:transparent; color:#66666E; border-color:#34343C; }
@@ -151,13 +151,15 @@ QLabel#pathLabel { color:#9A9AA3; font-size:11px; }
 QLabel#bigTitle { font-size:27px; font-weight:700; }
 QLabel#kpiValue { font-size:23px; font-weight:700; }
 QTabWidget#settingsTabs::pane { background:transparent; border:1px solid #34343C; border-radius:14px; }
-QTabBar#settingsTabs { background:transparent; }
-QTabBar#settingsTabs::tab { background:#17171B; color:#A1A1AA; border:1px solid #34343C;
-    border-bottom:none; border-top-left-radius:10px; border-top-right-radius:10px;
-    padding:9px 18px; margin-left:4px; font-weight:600; }
-QTabBar#settingsTabs::tab:selected { background:#3D3200; color:#FFD84D; border-color:#6B5310; }
-QTabBar#settingsTabs::tab:hover:!selected { background:#26262D; color:#F5F5F0; }
-QTabBar#settingsTabs::tab:focus { outline:none; }
+QTabWidget#settingsTabs QTabBar, QTabBar#settingsTabs { background:transparent; }
+QTabWidget#settingsTabs QTabBar::tab, QTabBar#settingsTabs::tab { background:#17171B; color:#A1A1AA;
+    border:1px solid #34343C; border-bottom:none; border-top-left-radius:10px; border-top-right-radius:10px;
+    padding:8px 18px; margin-left:4px; font-weight:600; }
+QTabWidget#settingsTabs QTabBar::tab:selected, QTabBar#settingsTabs::tab:selected {
+    background:qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #FFD84D, stop:1 #FFB300);
+    color:#171300; border-color:#FFD84D; font-weight:700; }
+QTabWidget#settingsTabs QTabBar::tab:hover:!selected, QTabBar#settingsTabs::tab:hover:!selected { background:#26262D; color:#F5F5F0; }
+QTabWidget#settingsTabs QTabBar::tab:focus, QTabBar#settingsTabs::tab:focus { outline:none; }
 QWidget#jalaliCalendar { background:#1B1B20; border:1px solid #4A4A55; border-radius:14px; }
 QLabel#jalaliMonthTitle { font-size:15px; font-weight:700; }
 QLabel#jalaliWeekday { color:#A1A1AA; font-size:11px; font-weight:700; }

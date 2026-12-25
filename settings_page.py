@@ -174,16 +174,19 @@ class SettingsPage(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        # let the tab pane's subtle gradient show through around the cards
+        scroll.viewport().setAutoFillBackground(False)
         inner = QWidget()
         outer = QHBoxLayout(inner)
         outer.setContentsMargins(0, 0, 0, 0)
         column = QWidget()
-        column.setMaximumWidth(800)
+        column.setMaximumWidth(980)
         column.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         lay = QVBoxLayout(column)
         lay.setContentsMargins(16, 16, 16, 16)
         lay.setSpacing(14)
         for card in cards:
+            SettingsPage._center_buttons(card.layout())
             lay.addWidget(card)
         lay.addStretch()
         outer.addStretch(1)
@@ -191,6 +194,24 @@ class SettingsPage(QWidget):
         outer.addStretch(1)
         scroll.setWidget(inner)
         return scroll
+
+    @staticmethod
+    def _center_buttons(layout):
+        """Center every button of a settings card horizontally.
+
+        Card buttons live in vertical layouts, so a center alignment makes
+        each one sit in the middle of its card instead of hugging the edge.
+        """
+        if layout is None:
+            return
+        for i in range(layout.count()):
+            item = layout.itemAt(i)
+            widget = item.widget()
+            if widget is not None:
+                if isinstance(widget, QPushButton):
+                    item.setAlignment(Qt.AlignCenter)
+            elif item.layout() is not None:
+                SettingsPage._center_buttons(item.layout())
 
     # ---- cards ----
     def build_backup(self):

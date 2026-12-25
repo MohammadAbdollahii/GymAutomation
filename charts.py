@@ -19,7 +19,7 @@ def kpi_card(title, center=True):
     lay.setSpacing(4)
     align = Qt.AlignCenter if center else Qt.AlignLeading
     heading = QLabel(title, objectName="muted", alignment=align)
-    value = QLabel("—", styleSheet="font-size:22px; font-weight:bold;", alignment=align)
+    value = QLabel("—", objectName="kpiValue", alignment=align)
     sub = QLabel("", objectName="muted", alignment=align)
     sub.setWordWrap(True)
     for w in (heading, value, sub):
@@ -32,7 +32,7 @@ def chart_card(title, widget):
     lay = QVBoxLayout(frame)
     lay.setContentsMargins(16, 14, 16, 14)
     lay.setSpacing(8)
-    heading = QLabel(title, styleSheet="font-weight:bold;")
+    heading = QLabel(title, objectName="sectionTitle")
     lay.addWidget(heading)
     lay.addWidget(widget, 1)
     return frame, heading
@@ -90,7 +90,7 @@ class BarChart(QWidget):
             path = QPainterPath()
             path.addRoundedRect(rect, 5, 5)
             p.fillPath(path, TEAL_LIGHT if i == hl else TEAL)
-            p.setPen(TEXT)
+            p.setPen(TEAL_LIGHT if i == hl else TEXT)
             p.drawText(QRectF(cx - slot / 2, rect.top() - 20, slot, 18), Qt.AlignCenter, _fmt(v, self.unit))
             p.setPen(MUTED)
             p.drawText(QRectF(cx - slot / 2, top + plot_h + 4, slot, 18), Qt.AlignCenter, label)

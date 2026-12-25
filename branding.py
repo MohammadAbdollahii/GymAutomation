@@ -3,7 +3,7 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QFontDatabase, QIcon, QPixmap
 
 import qtawesome as qta
 
@@ -12,8 +12,28 @@ import db
 ASSETS = Path(__file__).resolve().parent / "assets"
 DEFAULT_LOGO = ASSETS / "logo.png"
 DEFAULT_ICON = ASSETS / "app.ico"
+FALLBACK_ICON = ASSETS / "logo.ico"
+FONT_DIR = ASSETS / "fonts"
+BUNDLED_FONT_FILES = (
+    "Vazirmatn-Regular.ttf",
+    "Vazirmatn-Medium.ttf",
+    "Vazirmatn-SemiBold.ttf",
+    "Vazirmatn-Bold.ttf",
+)
 
 _cache = {}
+
+
+def load_bundled_fonts():
+    """Register the bundled Vazirmatn faces. Returns the font family names loaded."""
+    families = []
+    for name in BUNDLED_FONT_FILES:
+        path = FONT_DIR / name
+        if path.exists():
+            font_id = QFontDatabase.addApplicationFont(str(path))
+            if font_id >= 0:
+                families.extend(QFontDatabase.applicationFontFamilies(font_id))
+    return families
 
 
 def reload():
@@ -25,14 +45,15 @@ def _fallback():
 
 
 def assets_ok():
-    return DEFAULT_LOGO.exists() and DEFAULT_ICON.exists()
+    return DEFAULT_LOGO.exists() and (DEFAULT_ICON.exists() or FALLBACK_ICON.exists())
 
 
 def app_icon():
-    if DEFAULT_ICON.exists():
-        icon = QIcon(str(DEFAULT_ICON))
-        if not icon.isNull():
-            return icon
+    for path in (DEFAULT_ICON, FALLBACK_ICON):
+        if path.exists():
+            icon = QIcon(str(path))
+            if not icon.isNull():
+                return icon
     return QIcon(_fallback())
 
 

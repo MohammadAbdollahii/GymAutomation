@@ -12,7 +12,7 @@ import backup
 import branding
 import db
 from utils import fa, jdt
-from widgets import RecoveryCodeDialog
+from widgets import RecoveryCodeDialog, polish_spin, set_status
 
 DEFAULT_CLUB_NAME = "PADRA GYM"
 
@@ -22,12 +22,12 @@ def section(title):
     lay = QVBoxLayout(card)
     lay.setContentsMargins(16, 14, 16, 14)
     lay.setSpacing(10)
-    lay.addWidget(QLabel(title, styleSheet="font-weight:bold; font-size:15px;"))
+    lay.addWidget(QLabel(title, objectName="sectionTitle"))
     return card, lay
 
 
 def say(label, text, error=False):
-    label.setStyleSheet("color:#f87171;" if error else "color:#A1A1AA;")
+    set_status(label, error)
     label.setText(text)
 
 
@@ -49,6 +49,7 @@ class PinDialog(QDialog):
         self.pin = QLineEdit()
         self.pin.setEchoMode(QLineEdit.EchoMode.Password)
         self.pin.setPlaceholderText("رمز حساب و کتاب")
+        self.pin.setAccessibleName("رمز حساب و کتاب")
         self.pin.returnPressed.connect(self.accept)
         lay.addWidget(self.pin)
         row = QHBoxLayout()
@@ -230,6 +231,8 @@ class SettingsPage(QWidget):
         self.club_name = QLineEdit()
         self.club_name.setPlaceholderText("نام باشگاه")
         self.club_name.setStyleSheet("padding:8px 10px;")
+        self.club_name.setClearButtonEnabled(True)
+        self.club_name.setToolTip("نامی که در بالای نوار کناری و صفحه‌ی شروع نمایش داده می‌شود")
         save = QPushButton("ذخیره")
         save.setProperty("primary", True)
         save.clicked.connect(self.save_club)
@@ -289,14 +292,14 @@ class SettingsPage(QWidget):
     def build_reception(self):
         card, lay = section("پذیرش")
         lay.addWidget(muted("مدت نمایش اطلاعات عضو بعد از اسکن کارت"))
-        self.seconds = QSpinBox()
+        self.seconds = polish_spin(QSpinBox())
         self.seconds.setRange(3, 60)
         self.seconds.setSuffix(" ثانیه")
         save = QPushButton("ذخیره")
         save.setProperty("primary", True)
         save.clicked.connect(self.save_seconds)
         self.reception_msg = muted()
-        self.debt_limit = QSpinBox()
+        self.debt_limit = polish_spin(QSpinBox())
         self.debt_limit.setRange(0, 1_000_000_000)
         self.debt_limit.setSingleStep(100_000)
         self.debt_limit.setSuffix(" تومان")
@@ -310,13 +313,13 @@ class SettingsPage(QWidget):
     def build_guest(self):
         card, lay = section("ورود مهمان")
         lay.addWidget(muted("مبلغ پیش‌فرض ورود مهمان (برای جلسه‌ی آزمایشی رایگان، صفر بگذارید)"))
-        self.guest_price = QSpinBox()
+        self.guest_price = polish_spin(QSpinBox())
         self.guest_price.setRange(0, 1_000_000_000)
         self.guest_price.setSingleStep(10_000)
         self.guest_price.setSuffix(" تومان")
         lay.addWidget(self.guest_price)
         lay.addWidget(muted("مهمان کارت ندارد؛ بعد از این مدت دیگر «حاضر در سالن» حساب نمی‌شود"))
-        self.guest_hours = QSpinBox()
+        self.guest_hours = polish_spin(QSpinBox())
         self.guest_hours.setRange(1, 12)
         self.guest_hours.setSuffix(" ساعت")
         lay.addWidget(self.guest_hours)
@@ -335,12 +338,13 @@ class SettingsPage(QWidget):
         self.sp = {}
         for key in ("men", "women"):
             title = f"بخش {db.SECTIONS[key]}" + (" (بخش فعلی)" if key == db.SECTION else "")
-            lay.addWidget(QLabel(title, styleSheet="font-weight:bold;"))
+            lay.addWidget(QLabel(title, objectName="sectionTitle"))
             fields = []
             for text in ("رمز فعلی", "رمز جدید", "تکرار رمز جدید"):
                 field = QLineEdit()
                 field.setEchoMode(QLineEdit.EchoMode.Password)
                 field.setPlaceholderText(text)
+                field.setAccessibleName(text)
                 field.setStyleSheet("padding:8px 10px;")
                 lay.addWidget(field)
                 fields.append(field)
@@ -396,6 +400,7 @@ class SettingsPage(QWidget):
                             (self.pin_again, "تکرار رمز جدید")):
             field.setEchoMode(QLineEdit.EchoMode.Password)
             field.setPlaceholderText(text)
+            field.setAccessibleName(text)
             field.setStyleSheet("padding:8px 10px;")
             lay.addWidget(field)
         self.pin_btn = QPushButton()

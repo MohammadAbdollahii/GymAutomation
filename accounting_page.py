@@ -31,7 +31,7 @@ class AccountingPage(QWidget):
 
     # ---- lock screen ----
     def build_lock(self):
-        page = QWidget()
+        page = QWidget(objectName="loginBackdrop")
         outer = QVBoxLayout(page)
         outer.addStretch()
         card = QFrame(objectName="card")
@@ -39,8 +39,9 @@ class AccountingPage(QWidget):
         lay = QVBoxLayout(card)
         lay.setContentsMargins(24, 24, 24, 24)
         lay.setSpacing(10)
-        icon = QLabel(alignment=Qt.AlignCenter)
-        icon.setPixmap(qta.icon("mdi6.lock-outline", color="#FFC400").pixmap(40, 40))
+        icon = QLabel(objectName="iconBadge", alignment=Qt.AlignCenter)
+        icon.setFixedSize(52, 52)
+        icon.setPixmap(qta.icon("mdi6.lock-outline", color="#FFC400").pixmap(28, 28))
         self.lock_title = QLabel(alignment=Qt.AlignCenter, styleSheet="font-size:18px; font-weight:bold;")
         self.lock_hint = QLabel(objectName="muted", alignment=Qt.AlignCenter)
         self.lock_hint.setWordWrap(True)
@@ -49,12 +50,15 @@ class AccountingPage(QWidget):
         for field, text in ((self.pin1, "رمز"), (self.pin2, "تکرار رمز")):
             field.setEchoMode(QLineEdit.EchoMode.Password)
             field.setPlaceholderText(text)
+            field.setAccessibleName(text)
+            field.setToolTip(text)
             field.returnPressed.connect(self.submit)
         self.lock_btn = QPushButton()
         self.lock_btn.setProperty("primary", True)
         self.lock_btn.clicked.connect(self.submit)
         self.lock_err = QLabel(alignment=Qt.AlignCenter, styleSheet="color:#f87171;")
-        for w in (icon, self.lock_title, self.lock_hint, self.pin1, self.pin2, self.lock_btn, self.lock_err):
+        lay.addWidget(icon, alignment=Qt.AlignCenter)
+        for w in (self.lock_title, self.lock_hint, self.pin1, self.pin2, self.lock_btn, self.lock_err):
             lay.addWidget(w)
         outer.addWidget(card, alignment=Qt.AlignHCenter)
         outer.addStretch()
@@ -119,6 +123,8 @@ class AccountingPage(QWidget):
         header.addStretch()
         lock_btn = QPushButton("قفل کردن")
         lock_btn.setProperty("action", True)
+        lock_btn.setCursor(Qt.PointingHandCursor)
+        lock_btn.setToolTip("قفل کردن بخش حساب و کتاب")
         lock_btn.clicked.connect(self.lock)
         header.addWidget(lock_btn)
         root.addLayout(header)
@@ -146,6 +152,10 @@ class AccountingPage(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionMode(QAbstractItemView.NoSelection)
         self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setDefaultSectionSize(38)
+        self.table.horizontalHeader().setMinimumSectionSize(70)
+        self.table.setToolTip("آخرین پرداخت‌های ثبت‌شده")
         self.table.setMinimumHeight(220)
 
         bars_card, self.bars_title = chart_card("درآمد ۶ ماه اخیر", self.bars)

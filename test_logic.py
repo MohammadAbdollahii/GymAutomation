@@ -70,6 +70,25 @@ class TestDates(unittest.TestCase):
         self.assertEqual(utils.jdt("2026-11-24 14:32:00"), "۱۴۰۵/۰۹/۰۳ ۱۴:۳۲")
         self.assertEqual(utils.jdt("2026-11-24 14:32:00", time=False, digits=False), "1405/09/03")
 
+    def test_jalali_to_gregorian(self):
+        self.assertEqual(utils.jalali_to_gregorian(1405, 9, 3), date(2026, 11, 24))
+        self.assertEqual(utils.jalali_to_gregorian(1404, 1, 1), date(2025, 3, 21))
+        self.assertEqual(utils.jalali_to_gregorian(1403, 12, 30), date(2025, 3, 20))  # 1403 is a leap year
+        d = date(2024, 1, 1)
+        while d < date(2028, 1, 1):
+            self.assertEqual(utils.jalali_to_gregorian(*utils.to_jalali(d)), d)
+            d += timedelta(days=37)
+
+    def test_parse_jalali_date(self):
+        expected = date(2026, 11, 24)
+        self.assertEqual(utils.parse_jalali_date("1405/09/03"), expected)
+        self.assertEqual(utils.parse_jalali_date("۱۴۰۵/۹/۳"), expected)
+        self.assertEqual(utils.parse_jalali_date(" 1405-09-03 "), expected)
+        self.assertEqual(utils.parse_jalali_date("1405.09.03"), expected)
+        for bad in ("", "1405/09", "1405/13/01", "1405/00/10", "1404/12/30", "1405/09/03/01", "abcd"):
+            with self.assertRaises(ValueError, msg=bad):
+                utils.parse_jalali_date(bad)
+
 
 class TestMembership(Base):
     def test_new_member_has_no_access_until_renewed(self):

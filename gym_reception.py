@@ -16,6 +16,7 @@ import backup
 from login_page import SectionLogin
 from reports_page import ReportsPage
 from settings_page import DEFAULT_CLUB_NAME, SettingsPage
+from traffic_report_page import TrafficReportPage
 from PySide6.QtCore import Qt, QSize, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPalette, QPixmap
 from PySide6.QtWidgets import (
@@ -1120,13 +1121,14 @@ class NavButton(QPushButton):
 
 class MainWindow(QWidget):
     switch_requested = Signal()
-    PAGES = ("پذیرش", "داشبورد", "اعضا", "پلن‌ها", "حساب و کتاب", "گزارش‌ها", "تنظیمات")
+    PAGES = ("پذیرش", "داشبورد", "اعضا", "پلن‌ها", "حساب و کتاب", "گزارش تردد", "گزارش‌ها", "تنظیمات")
     ICONS = (
         "mdi6.door-open",
         "mdi6.view-dashboard-outline",
         "mdi6.account-group-outline",
         "mdi6.card-account-details-outline",
         "mdi6.cash-multiple",
+        "mdi6.history",
         "mdi6.chart-bar",
         "mdi6.cog-outline",
     )
@@ -1168,7 +1170,8 @@ class MainWindow(QWidget):
         self.members = MembersPage()
         self.settings_page = SettingsPage()
         pages = {0: ReceptionPage(), 1: self.dashboard, 2: self.members,
-                 3: PlansPage(), 4: AccountingPage(), 5: ReportsPage(), 6: self.settings_page}
+                 3: PlansPage(), 4: AccountingPage(), 5: TrafficReportPage(),
+                 6: ReportsPage(), 7: self.settings_page}
         for i, title in enumerate(self.PAGES):
             btn = NavButton(title, self.ICONS[i])
             btn.setChecked(i == 0)

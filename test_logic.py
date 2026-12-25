@@ -89,6 +89,13 @@ class TestDates(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 utils.parse_jalali_date(bad)
 
+    def test_jalali_first_weekday(self):
+        # Saturday-first index; 1405/01/01 was a Saturday, 1404/01/01 a Friday.
+        self.assertEqual(utils.jalali_first_weekday(1405, 1), 0)
+        self.assertEqual(utils.jalali_first_weekday(1404, 1), 6)
+        self.assertEqual(utils.jalali_first_weekday(1405, 9), 1)   # Sunday
+        self.assertEqual(utils.jalali_first_weekday(1405, 10), 3)  # Tuesday
+
 
 class TestMembership(Base):
     def test_new_member_has_no_access_until_renewed(self):

@@ -150,6 +150,17 @@ QLabel#iconBadge { background:#2B2300; border:1px solid #665200; border-radius:2
 QLabel#pathLabel { color:#9A9AA3; font-size:11px; }
 QLabel#bigTitle { font-size:27px; font-weight:700; }
 QLabel#kpiValue { font-size:23px; font-weight:700; }
+QWidget#jalaliCalendar { background:#1B1B20; border:1px solid #4A4A55; border-radius:14px; }
+QLabel#jalaliMonthTitle { font-size:15px; font-weight:700; }
+QLabel#jalaliWeekday { color:#A1A1AA; font-size:11px; font-weight:700; }
+QPushButton#jalaliPrev, QPushButton#jalaliNext { background:#24242B; border:1px solid #3A3A43; border-radius:8px;
+    min-width:32px; min-height:30px; padding:0; }
+QPushButton#jalaliPrev:hover, QPushButton#jalaliNext:hover { border-color:#FFC400; background:#2B2B33; }
+QPushButton#jalaliDay { background:transparent; border:1px solid transparent; border-radius:9px;
+    min-width:38px; min-height:34px; padding:0; font-weight:600; }
+QPushButton#jalaliDay:hover { background:#2B2B33; }
+QPushButton#jalaliDay[today="true"] { border-color:#FFC400; color:#FFD84D; }
+QPushButton#jalaliDay[selected="true"] { background:#FFC400; border-color:#FFC400; color:#171300; font-weight:700; }
 QToolTip { background:#24242B; color:#F5F5F0; border:1px solid #665200; border-radius:8px;
     padding:7px 9px; }
 

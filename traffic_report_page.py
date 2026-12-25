@@ -3,13 +3,13 @@ from datetime import date, datetime, timedelta
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 import db
 from reports_page import write_csv
 from utils import fa, format_jalali, jdt, parse_jalali_date
-from widgets import set_status
+from widgets import JalaliDateEdit, set_status
 
 KINDS = {"in": "ورود", "out": "خروج", "denied": "رد شد"}
 LEAD = Qt.AlignLeading | Qt.AlignVCenter
@@ -53,14 +53,14 @@ class TrafficReportPage(QWidget):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(10)
 
-        self.start_edit = QLineEdit()
-        self.end_edit = QLineEdit()
+        self.start_edit = JalaliDateEdit()
+        self.end_edit = JalaliDateEdit()
         for field, label in ((self.start_edit, "تاریخ شروع"), (self.end_edit, "تاریخ پایان")):
             field.setPlaceholderText("مثلاً ۱۴۰۵/۰۹/۰۱")
             field.setAccessibleName(label)
-            field.setToolTip(f"{label} را به‌صورت شمسی وارد کنید؛ مثلاً ۱۴۰۵/۰۹/۰۱")
-            field.setClearButtonEnabled(True)
+            field.setToolTip(f"{label} را به‌صورت شمسی تایپ کنید یا از دکمه‌ی تقویم انتخاب کنید؛ مثلاً ۱۴۰۵/۰۹/۰۱")
             field.returnPressed.connect(self.refresh)
+            field.date_chosen.connect(self.refresh)
         for label, field in (("از تاریخ", self.start_edit), ("تا تاریخ", self.end_edit)):
             lay.addWidget(QLabel(label, objectName="muted"))
             lay.addWidget(field, 1)

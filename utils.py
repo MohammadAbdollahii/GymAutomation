@@ -56,6 +56,11 @@ def jalali_to_gregorian(jy, jm, jd):
     return date.fromordinal(anchor_g.toordinal() + delta)
 
 
+def jalali_first_weekday(jy, jm):
+    """Weekday of the 1st of a Jalali month, Saturday-first: Saturday=0 ... Friday=6 (for calendar grids)."""
+    return (jalali_to_gregorian(jy, jm, 1).weekday() + 2) % 7
+
+
 def format_jalali(d):
     """date -> '1405/09/03' (Latin digits; wrap with fa() for display)."""
     jy, jm, jd = to_jalali(d)

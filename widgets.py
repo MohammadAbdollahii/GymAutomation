@@ -1,8 +1,18 @@
+from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
-from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+import qtawesome as qta
+from PySide6.QtCore import QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication, QCheckBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QPushButton, QVBoxLayout, QWidget,
+)
+
+from utils import (
+    MONTHS, fa, format_jalali, jalali_first_weekday, jalali_to_gregorian, month_length,
+    parse_jalali_date, shift_month, to_jalali,
+)
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 CHEVRON_DOWN = ASSETS_DIR / "chevron-down.png"
@@ -34,6 +44,190 @@ def set_status(label, error=False):
     label.style().unpolish(label)
     label.style().polish(label)
     label.update()
+
+
+class JalaliCalendarPopup(QWidget):
+    """A small Jalali month calendar (Saturday-first). Emits picked(year, month, day) on a day click."""
+
+    picked = Signal(int, int, int)
+    WEEKDAYS = ("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+
+    def __init__(self, selected=None, parent=None):
+        super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint)
+        self.setObjectName("jalaliCalendar")
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self._today = to_jalali(date.today())
+        self._selected = selected or self._today
+        self._year, self._month = self._selected[:2]
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 12, 12, 12)
+        lay.setSpacing(8)
+
+        header = QHBoxLayout()
+        header.setSpacing(8)
+        prev_btn = QPushButton(objectName="jalaliPrev")
+        prev_btn.setIcon(qta.icon("mdi6.chevron-right", color="#EDEDF2"))
+        prev_btn.setIconSize(QSize(18, 18))
+        prev_btn.setToolTip("ماه قبل")
+        prev_btn.setAccessibleName("ماه قبل")
+        prev_btn.setCursor(Qt.PointingHandCursor)
+        prev_btn.setFocusPolicy(Qt.NoFocus)
+        prev_btn.clicked.connect(lambda: self._shift(-1))
+        self._title = QLabel(objectName="jalaliMonthTitle", alignment=Qt.AlignCenter)
+        next_btn = QPushButton(objectName="jalaliNext")
+        next_btn.setIcon(qta.icon("mdi6.chevron-left", color="#EDEDF2"))
+        next_btn.setIconSize(QSize(18, 18))
+        next_btn.setToolTip("ماه بعد")
+        next_btn.setAccessibleName("ماه بعد")
+        next_btn.setCursor(Qt.PointingHandCursor)
+        next_btn.setFocusPolicy(Qt.NoFocus)
+        next_btn.clicked.connect(lambda: self._shift(1))
+        header.addWidget(prev_btn)
+        header.addWidget(self._title, 1)
+        header.addWidget(next_btn)
+        lay.addLayout(header)
+
+        self._grid = QGridLayout()
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setSpacing(4)
+        self._day_buttons = []
+        for col, name in enumerate(self.WEEKDAYS):
+            label = QLabel(name, objectName="jalaliWeekday", alignment=Qt.AlignCenter)
+            self._grid.addWidget(label, 0, col)
+        lay.addLayout(self._grid)
+
+        today_btn = QPushButton("امروز")
+        today_btn.setProperty("action", True)
+        today_btn.setCursor(Qt.PointingHandCursor)
+        today_btn.setFocusPolicy(Qt.NoFocus)
+        today_btn.clicked.connect(self._pick_today)
+        lay.addWidget(today_btn)
+
+        self._build_days()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setBrush(QColor("#1B1B20"))
+        painter.setPen(QPen(QColor("#4A4A55")))
+        painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), 14, 14)
+
+    def _shift(self, months):
+        self._year, self._month = shift_month(self._year, self._month, months)
+        self._build_days()
+
+    def _build_days(self):
+        self._title.setText(f"{MONTHS[self._month - 1]} {fa(self._year)}")
+        for btn in self._day_buttons:
+            self._grid.removeWidget(btn)
+            btn.setParent(None)
+            btn.deleteLater()
+        self._day_buttons = []
+        offset = jalali_first_weekday(self._year, self._month)
+        days = month_length(self._year, self._month)
+        for cell in range(((offset + days + 6) // 7) * 7):
+            day = cell - offset + 1
+            if not 1 <= day <= days:
+                continue
+            btn = QPushButton(fa(day), objectName="jalaliDay")
+            btn.setProperty("day", day)
+            btn.setFixedSize(38, 34)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setFocusPolicy(Qt.NoFocus)
+            if (self._year, self._month, day) == self._selected:
+                btn.setProperty("selected", True)
+            if (self._year, self._month, day) == self._today:
+                btn.setProperty("today", True)
+            btn.clicked.connect(lambda _=False, d=day: self._pick(d))
+            self._day_buttons.append(btn)
+            self._grid.addWidget(btn, 1 + cell // 7, cell % 7)
+
+    def _pick(self, day):
+        self.picked.emit(self._year, self._month, day)
+        self.close()
+
+    def _pick_today(self):
+        self.picked.emit(*self._today)
+        self.close()
+
+
+class JalaliDateEdit(QLineEdit):
+    """A line edit for a Jalali date that can also be typed by hand.
+
+    The calendar button inside the field opens a Jalali month popup; picking a day fills the text
+    (Persian digits) and emits date_chosen. date() parses the current text via parse_jalali_date."""
+
+    date_chosen = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._popup = None
+        self.setClearButtonEnabled(False)
+        self._button = QPushButton(self)
+        self._button.setIcon(qta.icon("mdi6.calendar-month-outline", color="#FFD84D"))
+        self._button.setIconSize(QSize(18, 18))
+        self._button.setFixedSize(30, 30)
+        self._button.setFlat(True)
+        self._button.setCursor(Qt.PointingHandCursor)
+        self._button.setToolTip("انتخاب از تقویم")
+        self._button.setAccessibleName("تقویم")
+        self._button.setFocusPolicy(Qt.NoFocus)
+        self._button.clicked.connect(self.show_calendar)
+
+    @property
+    def calendar(self):
+        """The currently open JalaliCalendarPopup, or None."""
+        return self._popup
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_button()
+
+    def _place_button(self):
+        rtl = self.layoutDirection() == Qt.RightToLeft
+        self._button.move(4 if rtl else max(0, self.width() - 34), max(0, (self.height() - 30) // 2))
+        if hasattr(self, "setTextMargins"):
+            self.setTextMargins(36 if rtl else 6, 0, 6 if rtl else 36, 0)
+
+    def date(self):
+        """The typed/picked date as a Gregorian date (raises ValueError if the text is not a Jalali date)."""
+        return parse_jalali_date(self.text())
+
+    def _selected_jalali(self):
+        try:
+            return to_jalali(parse_jalali_date(self.text()))
+        except ValueError:
+            return to_jalali(date.today())
+
+    def show_calendar(self):
+        if self._popup is not None and self._popup.isVisible():
+            self._popup.close()
+            return
+        popup = JalaliCalendarPopup(self._selected_jalali())
+        popup.picked.connect(self._on_picked)
+        popup.destroyed.connect(lambda *_: setattr(self, "_popup", None))
+        self._popup = popup
+        popup.adjustSize()
+        rtl = self.layoutDirection() == Qt.RightToLeft
+        bottom_left = self.mapToGlobal(self.rect().bottomLeft())
+        top_right = self.mapToGlobal(self.rect().topRight())
+        x = top_right.x() - popup.width() + 1 if rtl else bottom_left.x()
+        y = bottom_left.y() + 4
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            geo = screen.availableGeometry()
+            x = max(geo.left(), min(x, geo.right() - popup.width() + 1))
+            if y + popup.height() > geo.bottom():
+                y = max(geo.top(), self.mapToGlobal(self.rect().topLeft()).y() - popup.height() - 4)
+        popup.move(x, y)
+        popup.show()
+        popup.raise_()
+
+    def _on_picked(self, jy, jm, jd):
+        self.setText(fa(format_jalali(jalali_to_gregorian(jy, jm, jd))))
+        self.setFocus()
+        self.date_chosen.emit()
 
 
 class MarqueeLabel(QWidget):

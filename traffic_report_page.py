@@ -3,13 +3,13 @@ from datetime import date, datetime, timedelta
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 import db
 from reports_page import write_csv
 from utils import fa, format_jalali, jdt, parse_jalali_date
-from widgets import set_status
+from widgets import JalaliDateEdit, set_status
 
 KINDS = {"in": "ورود", "out": "خروج", "denied": "رد شد"}
 LEAD = Qt.AlignLeading | Qt.AlignVCenter
@@ -53,14 +53,14 @@ class TrafficReportPage(QWidget):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(10)
 
-        self.start_edit = QLineEdit()
-        self.end_edit = QLineEdit()
+        self.start_edit = JalaliDateEdit()
+        self.end_edit = JalaliDateEdit()
         for field, label in ((self.start_edit, "تاریخ شروع"), (self.end_edit, "تاریخ پایان")):
             field.setPlaceholderText("مثلاً ۱۴۰۵/۰۹/۰۱")
             field.setAccessibleName(label)
-            field.setToolTip(f"{label} را به‌صورت شمسی وارد کنید؛ مثلاً ۱۴۰۵/۰۹/۰۱")
-            field.setClearButtonEnabled(True)
+            field.setToolTip(f"{label} را به‌صورت شمسی تایپ کنید یا از دکمه‌ی تقویم انتخاب کنید؛ مثلاً ۱۴۰۵/۰۹/۰۱")
             field.returnPressed.connect(self.refresh)
+            field.date_chosen.connect(self.refresh)
         for label, field in (("از تاریخ", self.start_edit), ("تا تاریخ", self.end_edit)):
             lay.addWidget(QLabel(label, objectName="muted"))
             lay.addWidget(field, 1)
@@ -156,6 +156,18 @@ class TrafficReportPage(QWidget):
             return
         self.say(f"ذخیره شد: {path}")
 
+    def _export_default_name(self):
+        """Suggested download name carrying the displayed range, e.g. gym-traffic-1405-09-05_1405-10-04.csv."""
+        dates = self.range_dates
+        if dates is None:
+            try:
+                dates = self._read_range()
+            except ValueError:
+                dates = (date.today(), date.today())
+        start, end = dates
+        fmt = lambda d: format_jalali(d).replace("/", "-")
+        return f"gym-traffic-{fmt(start)}_{fmt(end)}.csv"
+
     def export_report(self):
         if not self.rows:
             self.say("رکوردی برای خروجی نیست", error=True)
@@ -163,6 +175,5 @@ class TrafficReportPage(QWidget):
         rows = [(jdt(r["at"][:10], time=False, digits=False), r["at"][11:16],
                  r["name"] + (" (مهمان)" if r["is_guest"] else ""), r["card_id"] or "",
                  KINDS.get(r["kind"], r["kind"])) for r in self.rows]
-        stamp = datetime.now().strftime("%Y%m%d")
-        self.save_csv(f"gym-traffic-{stamp}.csv",
+        self.save_csv(self._export_default_name(),
                       ["تاریخ", "ساعت", "نام", "شماره کارت", "نوع تردد"], rows)

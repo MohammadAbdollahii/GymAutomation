@@ -286,10 +286,32 @@ def _():
     check(traffic.rows and traffic.table.rowCount() == len(traffic.rows), "today's visits missing")
 
     captured = {}
-    traffic.save_csv = lambda default_name, header, rows: captured.update(header=header, rows=rows)
+    traffic.save_csv = lambda default_name, header, rows: captured.update(
+        default_name=default_name, header=header, rows=rows)
     traffic.export_report()
     check(captured.get("header") == ["تاریخ", "ساعت", "نام", "شماره کارت", "نوع تردد"], "traffic export header")
     check(len(captured.get("rows", [])) == len(traffic.rows), "traffic export row count")
+    today_name = _format_jalali(_date.today()).replace("/", "-")
+    check(captured.get("default_name") == f"gym-traffic-{today_name}_{today_name}.csv",
+          f"traffic export default name: {captured.get('default_name')}")
+
+    # Calendar picker: open, go to next month, pick day 1 -> field fills with Persian digits and closes.
+    from PySide6.QtWidgets import QPushButton as _QPushButton
+
+    traffic.start_edit.setText("1405/01/01"); traffic.end_edit.setText("1405/01/31"); traffic.refresh()
+    traffic.start_edit.show_calendar(); qapp.processEvents()
+    popup = traffic.start_edit.calendar
+    check(popup is not None and popup.isVisible(), "calendar popup did not open")
+    popup.findChild(_QPushButton, "jalaliNext").click(); qapp.processEvents()
+    day_one = next(b for b in popup.findChildren(_QPushButton)
+                   if b.objectName() == "jalaliDay" and b.property("day") == 1)
+    day_one.click(); qapp.processEvents()
+    check(traffic.start_edit.text() == "۱۴۰۵/۰۲/۰۱", f"calendar pick failed: {traffic.start_edit.text()}")
+    check(not popup.isVisible(), "calendar popup should close after picking a day")
+
+    # Typing a date by hand still works after using the calendar.
+    traffic.start_edit.setText("1405/01/15"); traffic.refresh()
+    check(traffic.msg.text() == "", f"typed date rejected: {traffic.msg.text()}")
     traffic.grab()
 
 

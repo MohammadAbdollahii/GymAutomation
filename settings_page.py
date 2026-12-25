@@ -4,7 +4,8 @@ from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSpinBox, QTabWidget,
+    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
+    QTabWidget,
     QVBoxLayout, QWidget,
 )
 
@@ -165,17 +166,29 @@ class SettingsPage(QWidget):
 
     @staticmethod
     def _tab_page(*cards):
-        """One tab: a scrollable column of cards, so each tab stays short and focused."""
+        """One tab: a scrollable, width-limited column of cards, centered in the tab.
+
+        Capping the column width keeps the cards from stretching across very
+        wide windows and leaving a big empty void beside the controls.
+        """
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         inner = QWidget()
-        lay = QVBoxLayout(inner)
+        outer = QHBoxLayout(inner)
+        outer.setContentsMargins(0, 0, 0, 0)
+        column = QWidget()
+        column.setMaximumWidth(800)
+        column.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        lay = QVBoxLayout(column)
         lay.setContentsMargins(16, 16, 16, 16)
         lay.setSpacing(14)
         for card in cards:
             lay.addWidget(card)
         lay.addStretch()
+        outer.addStretch(1)
+        outer.addWidget(column, 8)
+        outer.addStretch(1)
         scroll.setWidget(inner)
         return scroll
 

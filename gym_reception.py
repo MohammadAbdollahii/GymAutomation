@@ -150,7 +150,8 @@ QLabel#iconBadge { background:#2B2300; border:1px solid #665200; border-radius:2
 QLabel#pathLabel { color:#9A9AA3; font-size:11px; }
 QLabel#bigTitle { font-size:27px; font-weight:700; }
 QLabel#kpiValue { font-size:23px; font-weight:700; }
-QTabWidget#settingsTabs::pane { background:transparent; border:1px solid #34343C; border-radius:14px; }
+QTabWidget#settingsTabs::pane { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #181820, stop:1 #101014); border:1px solid #34343C; border-radius:14px; }
 QTabWidget#settingsTabs QTabBar, QTabBar#settingsTabs { background:transparent; }
 QTabWidget#settingsTabs QTabBar::tab, QTabBar#settingsTabs::tab { background:#17171B; color:#A1A1AA;
     border:1px solid #34343C; border-bottom:none; border-top-left-radius:10px; border-top-right-radius:10px;

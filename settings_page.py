@@ -152,24 +152,27 @@ class SettingsPage(QWidget):
 
         tabs = QTabWidget(objectName="settingsTabs")
         tabs.tabBar().setObjectName("settingsTabs")
-        tabs.addTab(self._tab_page(self.build_club(), self.build_logo()),
+        tabs.addTab(self._tab_page([self.build_club()], [self.build_logo()]),
                     qta.icon("mdi6.dumbbell", color="#C9C9D1"), "باشگاه")
-        tabs.addTab(self._tab_page(self.build_reception(), self.build_guest()),
+        tabs.addTab(self._tab_page([self.build_reception()], [self.build_guest()]),
                     qta.icon("mdi6.door-open", color="#C9C9D1"), "پذیرش و مهمان")
-        tabs.addTab(self._tab_page(self.build_section_passwords(), self.build_password(),
-                                   self.build_recovery()),
+        tabs.addTab(self._tab_page([self.build_section_passwords()],
+                                   [self.build_password(), self.build_recovery()]),
                     qta.icon("mdi6.lock-outline", color="#C9C9D1"), "امنیت")
-        tabs.addTab(self._tab_page(self.build_backup(), self.build_data(), self.build_reset()),
+        tabs.addTab(self._tab_page([self.build_backup()],
+                                   [self.build_data(), self.build_reset()]),
                     qta.icon("mdi6.database-outline", color="#C9C9D1"), "پشتیبان و داده‌ها")
         root.addWidget(tabs, 1)
         self.refresh()
 
     @staticmethod
-    def _tab_page(*cards):
-        """One tab: a scrollable, width-limited column of cards, centered in the tab.
+    def _tab_page(*columns):
+        """One tab: a scrollable row of card columns, centered in the tab.
 
-        Capping the column width keeps the cards from stretching across very
-        wide windows and leaving a big empty void beside the controls.
+        Each argument is one column (a list of cards). Two columns fill wide
+        windows nicely instead of leaving big empty margins beside a single
+        narrow column; capping the total width keeps the cards proportionate
+        on very wide screens.
         """
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -179,18 +182,22 @@ class SettingsPage(QWidget):
         inner = QWidget()
         outer = QHBoxLayout(inner)
         outer.setContentsMargins(0, 0, 0, 0)
-        column = QWidget()
-        column.setMaximumWidth(980)
-        column.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        lay = QVBoxLayout(column)
-        lay.setContentsMargins(16, 16, 16, 16)
-        lay.setSpacing(14)
-        for card in cards:
-            SettingsPage._center_buttons(card.layout())
-            lay.addWidget(card)
-        lay.addStretch()
+        row = QWidget()
+        row.setMaximumWidth(1180)
+        row.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        row_lay = QHBoxLayout(row)
+        row_lay.setContentsMargins(16, 16, 16, 16)
+        row_lay.setSpacing(14)
+        for cards in columns:
+            col_lay = QVBoxLayout()
+            col_lay.setSpacing(14)
+            for card in cards:
+                SettingsPage._center_buttons(card.layout())
+                col_lay.addWidget(card)
+            col_lay.addStretch()
+            row_lay.addLayout(col_lay, 1)
         outer.addStretch(1)
-        outer.addWidget(column, 8)
+        outer.addWidget(row, 8)
         outer.addStretch(1)
         scroll.setWidget(inner)
         return scroll

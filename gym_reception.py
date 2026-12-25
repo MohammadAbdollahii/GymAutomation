@@ -63,7 +63,7 @@ QLabel#errorLabel { color:#FF9A9A; background:#2A1517; border:1px solid #6E2A30;
     border-radius:8px; padding:7px 10px; }
 QLabel#pageTitle { font-size:21px; font-weight:700; }
 QLabel#sectionTitle { color:#F5F5F0; font-size:15px; font-weight:700;
-    border-right:3px solid #FFC400; padding:2px 9px 2px 0; }
+    border-right:3px solid #FFC400; padding:2px 10px 2px 0; }
 QLabel#statusPill { color:#D9D9DF; background:#17171B; border:1px solid #34343C;
     border-radius:16px; padding:7px 12px; font-weight:600; }
 QLabel#avatar { background:qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #30303A, stop:1 #1E1E24);
@@ -78,7 +78,7 @@ QLabel#banner[state="denied"] { background:#36171A; border-color:#7A2B31; color:
 QLineEdit, QComboBox, QSpinBox { background:#141419; border:1px solid #34343C; border-radius:10px;
     padding:8px 12px; min-height:22px; color:#F5F5F0; }
 QLineEdit:hover, QComboBox:hover, QSpinBox:hover { border-color:#4B4B56; }
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color:#FFC400; background:#18181F; }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color:#F5C518; background:#18181F; }
 QLineEdit#scanField { font-size:17px; font-weight:600; padding:15px 16px; border-radius:12px; }
 QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled { background:#111113; color:#777780;
     border-color:#2A2A30; }
@@ -150,6 +150,19 @@ QLabel#iconBadge { background:#2B2300; border:1px solid #665200; border-radius:2
 QLabel#pathLabel { color:#9A9AA3; font-size:11px; }
 QLabel#bigTitle { font-size:27px; font-weight:700; }
 QLabel#kpiValue { font-size:23px; font-weight:700; }
+QLabel#fieldLabel { color:#D9D9DF; font-weight:600; font-size:13px; }
+QLabel#hint { color:#8E8E98; font-size:12px; }
+QFrame#sidebarPreview { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 #17171C, stop:1 #0F0F12); border:1px solid #34343C; border-radius:12px; }
+QLabel#previewName { color:#F5F5F0; font-size:15px; font-weight:700; }
+QFrame#logoDrop { background:#121218; border:2px dashed #3A3A44; border-radius:12px; }
+QFrame#logoDrop:hover { border-color:#F5C518; }
+QFrame#logoDrop[dragging="true"] { border-color:#F5C518; background:#1A1808; }
+QPushButton[ghost="true"] { background:transparent; border:1px solid #3A3A44; border-radius:10px;
+    padding:8px 18px; color:#C9C9D1; font-weight:600; max-width:340px; }
+QPushButton[ghost="true"]:hover { border-color:#F5C518; color:#F5F5F0; }
+QPushButton[ghost="true"]:pressed { background:#1D1B12; }
+QLineEdit#clubNameEdit::clear-button { width:18px; height:18px; }
 QTabWidget#settingsTabs::pane { background:qlineargradient(x1:0, y1:0, x2:0, y2:1,
     stop:0 #181820, stop:1 #101014); border:1px solid #34343C; border-radius:14px; }
 QTabWidget#settingsTabs QTabBar, QTabBar#settingsTabs { background:transparent; }

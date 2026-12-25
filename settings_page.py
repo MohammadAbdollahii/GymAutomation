@@ -40,6 +40,51 @@ def muted(text=""):
     return label
 
 
+class LogoDropFrame(QFrame):
+    """Dashed drop target for the club logo; click or drop an image file on it."""
+
+    clicked = Signal()
+    logo_dropped = Signal(str)
+    _SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+
+    def __init__(self, parent=None):
+        super().__init__(parent, objectName="logoDrop")
+        self.setAcceptDrops(True)
+        self.setCursor(Qt.PointingHandCursor)
+
+    def _image_path(self, urls):
+        for url in urls:
+            if url.isLocalFile() and url.toLocalFile().lower().endswith(self._SUFFIXES):
+                return url.toLocalFile()
+        return None
+
+    def _set_dragging(self, on):
+        self.setProperty("dragging", on)
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls() and self._image_path(event.mimeData().urls()):
+            event.acceptProposedAction()
+            self._set_dragging(True)
+
+    def dragLeaveEvent(self, event):
+        self._set_dragging(False)
+        super().dragLeaveEvent(event)
+
+    def dropEvent(self, event):
+        self._set_dragging(False)
+        path = self._image_path(event.mimeData().urls()) if event.mimeData().hasUrls() else None
+        if path:
+            self.logo_dropped.emit(path)
+            event.acceptProposedAction()
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
+
+
 class PinDialog(QDialog):
     def __init__(self, title, parent=None):
         super().__init__(parent)
@@ -152,7 +197,8 @@ class SettingsPage(QWidget):
 
         tabs = QTabWidget(objectName="settingsTabs")
         tabs.tabBar().setObjectName("settingsTabs")
-        tabs.addTab(self._tab_page([self.build_club()], [self.build_logo()]),
+        tabs.addTab(self._tab_page([self.build_club()], [self.build_logo()],
+                                   right_align=True, equal_height=True, max_width=1050),
                     qta.icon("mdi6.dumbbell", color="#C9C9D1"), "باشگاه")
         tabs.addTab(self._tab_page([self.build_reception()], [self.build_guest()]),
                     qta.icon("mdi6.door-open", color="#C9C9D1"), "پذیرش و مهمان")
@@ -166,13 +212,12 @@ class SettingsPage(QWidget):
         self.refresh()
 
     @staticmethod
-    def _tab_page(*columns):
-        """One tab: a scrollable row of card columns, centered in the tab.
+    def _tab_page(*columns, right_align=False, equal_height=False, max_width=1180):
+        """One tab page: separator line + a scrollable row of card columns.
 
-        Each argument is one column (a list of cards). Two columns fill wide
-        windows nicely instead of leaving big empty margins beside a single
-        narrow column; capping the total width keeps the cards proportionate
-        on very wide screens.
+        Columns are centered by default; `right_align` hugs the row to the
+        right edge instead. `equal_height` stretches every card to the row
+        height so side-by-side cards line up.
         """
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -180,25 +225,40 @@ class SettingsPage(QWidget):
         # let the tab pane's subtle gradient show through around the cards
         scroll.viewport().setAutoFillBackground(False)
         inner = QWidget()
-        outer = QHBoxLayout(inner)
+        vlay = QVBoxLayout(inner)
+        vlay.setContentsMargins(0, 0, 0, 0)
+        vlay.setSpacing(0)
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.HLine)
+        line.setFixedHeight(1)
+        line.setStyleSheet("background:#25252D; border:none;")
+        vlay.addWidget(line)
+        outer = QHBoxLayout()
         outer.setContentsMargins(0, 0, 0, 0)
         row = QWidget()
-        row.setMaximumWidth(1180)
+        row.setMaximumWidth(max_width)
         row.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         row_lay = QHBoxLayout(row)
         row_lay.setContentsMargins(16, 16, 16, 16)
-        row_lay.setSpacing(14)
+        row_lay.setSpacing(20)
         for cards in columns:
             col_lay = QVBoxLayout()
             col_lay.setSpacing(14)
             for card in cards:
                 SettingsPage._center_buttons(card.layout())
+                if equal_height:
+                    card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
                 col_lay.addWidget(card)
             col_lay.addStretch()
             row_lay.addLayout(col_lay, 1)
-        outer.addStretch(1)
-        outer.addWidget(row, 8)
-        outer.addStretch(1)
+        if right_align:
+            outer.addWidget(row, 8, Qt.AlignTop)
+            outer.addStretch(1)
+        else:
+            outer.addStretch(1)
+            outer.addWidget(row, 8, Qt.AlignTop)
+            outer.addStretch(1)
+        vlay.addLayout(outer)
         scroll.setWidget(inner)
         return scroll
 
@@ -215,7 +275,7 @@ class SettingsPage(QWidget):
             item = layout.itemAt(i)
             widget = item.widget()
             if widget is not None:
-                if isinstance(widget, QPushButton):
+                if isinstance(widget, QPushButton) and isinstance(layout, QVBoxLayout):
                     item.setAlignment(Qt.AlignCenter)
             elif item.layout() is not None:
                 SettingsPage._center_buttons(item.layout())
@@ -271,17 +331,39 @@ class SettingsPage(QWidget):
 
     def build_club(self):
         card, lay = section("اطلاعات باشگاه")
-        self.club_name = QLineEdit()
-        self.club_name.setPlaceholderText("نام باشگاه")
+        lay.addWidget(QLabel("نام باشگاه", objectName="fieldLabel"))
+        self.club_name = QLineEdit(objectName="clubNameEdit")
+        self.club_name.setPlaceholderText("مثلاً باشگاه پادرا")
         self.club_name.setStyleSheet("padding:8px 10px;")
         self.club_name.setClearButtonEnabled(True)
         self.club_name.setToolTip("نامی که در بالای نوار کناری و صفحه‌ی شروع نمایش داده می‌شود")
-        save = QPushButton("ذخیره")
-        save.setProperty("primary", True)
-        save.clicked.connect(self.save_club)
+        self.club_name.textChanged.connect(self._club_name_edited)
+        lay.addWidget(self.club_name)
+        hint = QLabel("این نام در سایدبار برنامه و بالای فیش‌های چاپی نمایش داده می‌شود.",
+                     objectName="hint")
+        hint.setWordWrap(True)
+        lay.addWidget(hint)
+        lay.addSpacing(6)
+        lay.addWidget(QLabel("پیش‌نمایش در منوی برنامه", objectName="hint"))
+        preview = QFrame(objectName="sidebarPreview")
+        pv = QVBoxLayout(preview)
+        pv.setContentsMargins(12, 12, 12, 12)
+        pv.setSpacing(6)
+        self.preview_logo = QLabel(alignment=Qt.AlignCenter)
+        self.preview_name = QLabel(alignment=Qt.AlignCenter, objectName="previewName")
+        pv.addWidget(self.preview_logo)
+        pv.addWidget(self.preview_name)
+        lay.addWidget(preview)
+        lay.addStretch()
+        self.club_save_btn = QPushButton("ذخیره")
+        self.club_save_btn.setProperty("primary", True)
+        self.club_save_btn.clicked.connect(self.save_club)
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        btn_row.addWidget(self.club_save_btn)
+        lay.addLayout(btn_row)
         self.club_msg = muted()
-        for w in (self.club_name, save, self.club_msg):
-            lay.addWidget(w)
+        lay.addWidget(self.club_msg)
         return card
 
     def build_reset(self):
@@ -316,20 +398,44 @@ class SettingsPage(QWidget):
 
     def build_logo(self):
         card, lay = section("لوگوی باشگاه")
+        self.logo_drop = LogoDropFrame()
+        self.logo_drop.setMinimumHeight(190)
+        self.logo_drop.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        dl = QVBoxLayout(self.logo_drop)
+        dl.setContentsMargins(16, 16, 16, 16)
+        dl.setSpacing(10)
         self.logo_preview = QLabel(alignment=Qt.AlignCenter)
-        self.logo_preview.setFixedHeight(110)
-        lay.addWidget(self.logo_preview)
-        lay.addWidget(muted("بهترین فایل: PNG با پس‌زمینه‌ی شفاف و رنگ روشن (زرد یا سفید)، حداقل ۵۱۲ پیکسل. "
-                            "لوگوی تیره روی زمینه‌ی مشکی برنامه دیده نمی‌شود."))
+        self.logo_preview.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        dl.addWidget(self.logo_preview, 1, Qt.AlignCenter)
+        caption = QLabel("فایل لوگو را اینجا رها کنید یا برای انتخاب کلیک کنید",
+                         objectName="hint", alignment=Qt.AlignCenter)
+        caption.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        dl.addWidget(caption)
+        self.logo_drop.clicked.connect(self.pick_logo)
+        self.logo_drop.logo_dropped.connect(self._logo_dropped)
+        lay.addWidget(self.logo_drop, 1)
+        help_row = QHBoxLayout()
+        help_row.setSpacing(8)
+        icon = QLabel()
+        icon.setPixmap(qta.icon("mdi6.information-outline", color="#8E8E98").pixmap(18, 18))
+        icon.setAlignment(Qt.AlignTop)
+        help_row.addWidget(icon)
+        help_row.addWidget(muted("بهترین فایل: PNG با پس‌زمینه‌ی شفاف و رنگ روشن (زرد یا سفید)، "
+                                 "حداقل ۵۱۲ پیکسل. لوگوی تیره روی زمینه‌ی مشکی برنامه دیده نمی‌شود."), 1)
+        lay.addLayout(help_row)
         pick = QPushButton("انتخاب لوگو")
-        pick.setProperty("action", True)
+        pick.setProperty("primary", True)
         pick.clicked.connect(self.pick_logo)
         reset = QPushButton("بازگشت به لوگوی پیش‌فرض")
-        reset.setProperty("action", True)
+        reset.setProperty("ghost", True)
         reset.clicked.connect(self.reset_logo)
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(10)
+        btn_row.addWidget(pick, 1)
+        btn_row.addWidget(reset, 1)
+        lay.addLayout(btn_row)
         self.logo_msg = muted()
-        for w in (pick, reset, self.logo_msg):
-            lay.addWidget(w)
+        lay.addWidget(self.logo_msg)
         return card
 
     def build_reception(self):
@@ -469,7 +575,11 @@ class SettingsPage(QWidget):
         last = db.get_setting("last_backup")
         self.last_label.setText(f"آخرین پشتیبان: {jdt(last)}" if last else "هنوز پشتیبانی گرفته نشده است")
         self.club_name.setText(db.get_setting("club_name", DEFAULT_CLUB_NAME))
-        self.logo_preview.setPixmap(branding.logo_pixmap().scaledToHeight(100, Qt.SmoothTransformation))
+        pix = branding.logo_pixmap()
+        self.logo_preview.setPixmap(pix.scaledToHeight(100, Qt.SmoothTransformation))
+        self.preview_logo.setPixmap(pix.scaledToHeight(52, Qt.SmoothTransformation))
+        self.preview_name.setText(self.club_name.text().strip() or DEFAULT_CLUB_NAME)
+        self._update_club_save_state()
         self.seconds.setValue(int(db.get_setting("reset_seconds", "5")))
         self.debt_limit.setValue(db.debt_limit())
         self.guest_price.setValue(int(db.get_setting("guest_price", "0")))
@@ -537,9 +647,15 @@ class SettingsPage(QWidget):
         QApplication.quit()
 
     def pick_logo(self):
-        path, _ = QFileDialog.getOpenFileName(self, "انتخاب لوگو", "", "Images (*.png *.jpg *.jpeg)")
-        if not path:
-            return
+        path, _ = QFileDialog.getOpenFileName(
+            self, "انتخاب لوگو", "", "Images (*.png *.jpg *.jpeg *.webp)")
+        if path:
+            self._apply_logo_file(path)
+
+    def _logo_dropped(self, path):
+        self._apply_logo_file(path)
+
+    def _apply_logo_file(self, path):
         try:
             branding.set_custom_logo(path)
         except (ValueError, OSError) as e:
@@ -603,6 +719,15 @@ class SettingsPage(QWidget):
             "برنامه بسته می‌شود؛ دوباره آن را باز کنید.")
         QApplication.quit()
 
+    def _club_name_edited(self, text):
+        self.preview_name.setText(text.strip() or DEFAULT_CLUB_NAME)
+        self._update_club_save_state()
+
+    def _update_club_save_state(self):
+        saved = db.get_setting("club_name", DEFAULT_CLUB_NAME)
+        current = self.club_name.text().strip()
+        self.club_save_btn.setEnabled(bool(current) and current != saved)
+
     def save_club(self):
         name = self.club_name.text().strip()
         if not name:
@@ -611,6 +736,7 @@ class SettingsPage(QWidget):
         db.set_setting("club_name", name)
         self.club_name_changed.emit(name)
         say(self.club_msg, "ذخیره شد")
+        self._update_club_save_state()
 
     def save_seconds(self):
         db.set_setting("reset_seconds", str(self.seconds.value()))
